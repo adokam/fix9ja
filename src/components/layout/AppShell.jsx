@@ -23,7 +23,7 @@ const AppShell = ({
       {!hideNav && <SideNav />}
 
       {/* App column: phone width on mobile, wide on desktop */}
-      <div className="flex flex-col min-h-screen mx-auto w-full max-w-[480px] lg:max-w-4xl lg:mx-0 lg:flex-1 relative">
+      <div className="flex flex-col min-h-screen mx-auto w-full max-w-[480px] lg:max-w-none lg:mx-0 lg:flex-1 relative">
         <main
           className={`flex-1 overflow-x-hidden ${noPadding ? '' : 'pb-20 lg:pb-8'}`}
           style={{ paddingBottom: hideNav ? 0 : undefined }}

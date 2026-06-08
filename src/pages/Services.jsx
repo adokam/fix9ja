@@ -10,6 +10,7 @@ import { useProviders } from '../hooks/useProviders'
 import { createJob } from '../firebase/db'
 import { SERVICE_CATEGORIES } from '../utils/constants'
 import toast from 'react-hot-toast'
+import { SearchX } from 'lucide-react'
 
 const IconSearch = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -151,7 +152,7 @@ const Services = () => {
             </>
           ) : providers.length === 0 ? (
             <EmptyState
-              icon="🔍"
+              icon={<SearchX size={28} strokeWidth={1.6} />}
               title="No artisans found"
               message={
                 searchTerm

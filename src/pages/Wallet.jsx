@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { AlertTriangle, Lightbulb, Clock, Inbox } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import PageHeader from '../components/layout/PageHeader'
 import Modal from '../components/ui/Modal'
@@ -30,8 +31,8 @@ const FundModal = ({ open, onClose, virtualAccount, onGoKYC }) => {
     <Modal open={open} onClose={onClose} title="Fund Wallet" showHandle showClose>
       {!virtualAccount ? (
         <div className="flex flex-col items-center text-center gap-4 py-4">
-          <div className="w-14 h-14 rounded-full bg-amber/10 flex items-center justify-center text-2xl">
-            ⚠️
+          <div className="w-14 h-14 rounded-full bg-amber/10 flex items-center justify-center text-amber">
+            <AlertTriangle size={26} />
           </div>
           <div>
             <p className="text-base font-bold text-ink mb-1">Account Not Set Up</p>
@@ -103,7 +104,7 @@ const FundModal = ({ open, onClose, virtualAccount, onGoKYC }) => {
             className="rounded-sm p-3 flex items-start gap-2"
             style={{ background: '#F0FDF4', border: '1px solid #bbf7d0' }}
           >
-            <span className="text-base flex-shrink-0">💡</span>
+            <Lightbulb size={16} className="text-brand flex-shrink-0 mt-0.5" />
             <p className="text-xs text-brand leading-relaxed">
               This account number is yours permanently. You can save it in your bank app as a beneficiary for faster future transfers.
             </p>
@@ -257,7 +258,7 @@ const WithdrawModal = ({ open, onClose, balance, onWithdraw, loading, resolveBan
             ))}
           </div>
           <div className="rounded-sm p-3 flex items-start gap-2" style={{ background: '#FEF9EE' }}>
-            <span className="text-base flex-shrink-0">⏱️</span>
+            <Clock size={16} className="text-amber flex-shrink-0 mt-0.5" />
             <p className="text-xs text-ink-2 leading-relaxed">
               Withdrawals are processed within 24 hours. You will get a notification when done.
             </p>
@@ -400,7 +401,7 @@ const Wallet = () => {
             </div>
           ) : transactions.length === 0 ? (
             <EmptyState
-              icon="📭"
+              icon={<Inbox size={28} strokeWidth={1.6} />}
               title="No transactions yet"
               message="Fund your wallet using your personal account number to get started."
               action={{ label: 'Fund Wallet', onClick: () => setShowFund(true) }}

@@ -1,24 +1,24 @@
 import React from 'react'
+import { CreditCard, Lock, Wallet as WalletIcon, BarChart3, Smartphone, Wifi, Lightbulb, Tv, Dice5, Landmark, Undo2, Gift, Banknote } from 'lucide-react'
 import { formatNaira, formatRelativeTime } from '../../utils/format'
 import { TRANSACTION_CATEGORIES } from '../../utils/constants'
 
-// Icon map per transaction category
 const ICONS = {
-  wallet_fund:    { emoji: '💳', bg: '#F0FDF4', color: '#2A5A27' },
-  job_payment:    { emoji: '🔒', bg: '#EFF6FF', color: '#1D4ED8' },
-  job_earnings:   { emoji: '💰', bg: '#F0FDF4', color: '#2A5A27' },
-  commission:     { emoji: '📊', bg: '#FEF9EE', color: '#C89B3C' },
-  airtime:        { emoji: '📱', bg: '#F5F3FF', color: '#6D28D9' },
-  data:           { emoji: '📶', bg: '#EFF6FF', color: '#1D4ED8' },
-  electricity:    { emoji: '💡', bg: '#FEF9EE', color: '#C89B3C' },
-  cable:          { emoji: '📺', bg: '#FFF1F2', color: '#BE123C' },
-  betting:        { emoji: '🎰', bg: '#FFF1F2', color: '#BE123C' },
-  withdrawal:     { emoji: '🏦', bg: '#FEF9EE', color: '#C89B3C' },
-  refund:         { emoji: '↩️', bg: '#F0FDF4', color: '#2A5A27' },
-  referral_bonus: { emoji: '🎁', bg: '#FFF9EE', color: '#C89B3C' },
+  wallet_fund:    { Icon: CreditCard, bg: '#F0FDF4', color: '#2A5A27' },
+  job_payment:    { Icon: Lock,       bg: '#EFF6FF', color: '#1D4ED8' },
+  job_earnings:   { Icon: WalletIcon, bg: '#F0FDF4', color: '#2A5A27' },
+  commission:     { Icon: BarChart3,  bg: '#FEF9EE', color: '#C89B3C' },
+  airtime:        { Icon: Smartphone, bg: '#F5F3FF', color: '#6D28D9' },
+  data:           { Icon: Wifi,       bg: '#EFF6FF', color: '#1D4ED8' },
+  electricity:    { Icon: Lightbulb,  bg: '#FEF9EE', color: '#C89B3C' },
+  cable:          { Icon: Tv,         bg: '#FFF1F2', color: '#BE123C' },
+  betting:        { Icon: Dice5,      bg: '#FFF1F2', color: '#BE123C' },
+  withdrawal:     { Icon: Landmark,   bg: '#FEF9EE', color: '#C89B3C' },
+  refund:         { Icon: Undo2,      bg: '#F0FDF4', color: '#2A5A27' },
+  referral_bonus: { Icon: Gift,       bg: '#FFF9EE', color: '#C89B3C' },
 }
 
-const DEFAULT_ICON = { emoji: '💸', bg: '#F9FAFB', color: '#6B7280' }
+const DEFAULT_ICON = { Icon: Banknote, bg: '#F9FAFB', color: '#6B7280' }
 
 const TransactionItem = ({ tx, onPress }) => {
   const icon    = ICONS[tx.category] || DEFAULT_ICON
@@ -31,10 +31,10 @@ const TransactionItem = ({ tx, onPress }) => {
     >
       {/* Icon */}
       <div
-        className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-lg"
-        style={{ background: icon.bg }}
+        className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
+        style={{ background: icon.bg, color: icon.color }}
       >
-        {icon.emoji}
+        <icon.Icon size={18} strokeWidth={1.8} />
       </div>
 
       {/* Description + date */}

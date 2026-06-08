@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { Smartphone, Wifi, Lightbulb, Tv, Dice5, CheckCircle2 } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import PageHeader from '../components/layout/PageHeader'
 import Modal from '../components/ui/Modal'
@@ -17,11 +18,11 @@ import {
 // BILL CATEGORY TABS
 // =============================================
 const TABS = [
-  { key: 'airtime',     label: 'Airtime',   emoji: '📱' },
-  { key: 'data',        label: 'Data',      emoji: '📶' },
-  { key: 'electricity', label: 'NEPA',      emoji: '💡' },
-  { key: 'cable',       label: 'Cable TV',  emoji: '📺' },
-  { key: 'betting',     label: 'Betting',   emoji: '🎰' },
+  { key: 'airtime',     label: 'Airtime',   Icon: Smartphone },
+  { key: 'data',        label: 'Data',      Icon: Wifi },
+  { key: 'electricity', label: 'NEPA',      Icon: Lightbulb },
+  { key: 'cable',       label: 'Cable TV',  Icon: Tv },
+  { key: 'betting',     label: 'Betting',   Icon: Dice5 },
 ]
 
 // =============================================
@@ -30,7 +31,7 @@ const TABS = [
 const SuccessModal = ({ open, onClose, title, message, token }) => (
   <Modal open={open} onClose={onClose} showHandle>
     <div className="flex flex-col items-center text-center gap-4 py-4">
-      <div className="w-16 h-16 rounded-full bg-green-lt flex items-center justify-center text-3xl">✅</div>
+      <div className="w-16 h-16 rounded-full bg-green-lt flex items-center justify-center text-brand"><CheckCircle2 size={32} /></div>
       <div>
         <h3 className="text-lg font-bold text-ink mb-1">{title}</h3>
         <p className="text-sm text-ink-2">{message}</p>
@@ -735,7 +736,7 @@ const Bills = () => {
                 : 'bg-white text-ink-2 border-border'
             }`}
           >
-            <span>{tab.emoji}</span>
+            <tab.Icon size={14} strokeWidth={2} />
             {tab.label}
           </button>
         ))}

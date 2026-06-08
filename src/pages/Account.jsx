@@ -8,12 +8,15 @@ import { useApp } from '../context/AppContext'
 import { logoutUser } from '../firebase/auth'
 import { formatDate } from '../utils/format'
 import toast from 'react-hot-toast'
+import { ChevronRight, BadgeCheck, Wallet, Gift, Bell, Wrench, Home as HomeIcon, Phone, FileText, Lock, LogOut } from 'lucide-react'
 
-const IconChevron = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+const IconChevron = () => <ChevronRight size={16} />
 
-const MenuItem = ({ icon, label, sublabel, onClick, danger=false }) => (
+const MenuItem = ({ icon: Icon, label, sublabel, onClick, danger=false }) => (
   <button onClick={onClick} className={'flex items-center gap-3 w-full px-content py-4 text-left hover:bg-surface transition-colors border-b border-border last:border-0 '+(danger?'text-danger':'')}>
-    <span className="text-xl flex-shrink-0">{icon}</span>
+    <span className={'w-9 h-9 rounded-full bg-surface flex items-center justify-center flex-shrink-0 '+(danger?'text-danger':'text-ink-2')}>
+      <Icon size={18} strokeWidth={1.8} />
+    </span>
     <div className="flex-1">
       <p className={'text-sm font-semibold '+(danger?'text-danger':'text-ink')}>{label}</p>
       {sublabel && <p className="text-xs text-ink-3 mt-0.5">{sublabel}</p>}
@@ -57,18 +60,18 @@ const Account = () => {
 
         {/* Menu items */}
         <div className="mt-2">
-          <MenuItem icon="🪪" label="Identity Verification (KYC)" sublabel={isKycVerified ? 'Verified' : 'Tap to verify and get your wallet account'} onClick={() => goView(VIEWS.KYC)} />
-          <MenuItem icon="💰" label="Wallet" sublabel="Balance, transactions, withdraw" onClick={() => goView(VIEWS.WALLET)} />
-          <MenuItem icon="🎁" label="Referral Program" sublabel="Invite friends and earn N500 each" onClick={() => goView(VIEWS.REFERRAL)} />
-          <MenuItem icon="🔔" label="Notifications" onClick={() => goView(VIEWS.NOTIFICATIONS)} />
+          <MenuItem icon={BadgeCheck} label="Identity Verification (KYC)" sublabel={isKycVerified ? 'Verified' : 'Tap to verify and get your wallet account'} onClick={() => goView(VIEWS.KYC)} />
+          <MenuItem icon={Wallet} label="Wallet" sublabel="Balance, transactions, withdraw" onClick={() => goView(VIEWS.WALLET)} />
+          <MenuItem icon={Gift} label="Referral Program" sublabel="Invite friends and earn N500 each" onClick={() => goView(VIEWS.REFERRAL)} />
+          <MenuItem icon={Bell} label="Notifications" onClick={() => goView(VIEWS.NOTIFICATIONS)} />
           {isHomeowner
-            ? <MenuItem icon="🔧" label="Switch to Artisan Mode" sublabel="Receive job requests and earn" onClick={() => switchMode(MODES.ARTISAN)} />
-            : <MenuItem icon="🏠" label="Switch to Homeowner Mode" sublabel="Book services and pay bills" onClick={() => switchMode(MODES.HOMEOWNER)} />
+            ? <MenuItem icon={Wrench} label="Switch to Artisan Mode" sublabel="Receive job requests and earn" onClick={() => switchMode(MODES.ARTISAN)} />
+            : <MenuItem icon={HomeIcon} label="Switch to Homeowner Mode" sublabel="Book services and pay bills" onClick={() => switchMode(MODES.HOMEOWNER)} />
           }
-          <MenuItem icon="📞" label="Contact Support" sublabel={"WhatsApp: +"+import.meta.env.VITE_SUPPORT_WHATSAPP} onClick={() => window.open('https://wa.me/'+import.meta.env.VITE_SUPPORT_WHATSAPP)} />
-          <MenuItem icon="📄" label="Terms of Service" onClick={() => window.open('https://fix9ja.vercel.app/terms')} />
-          <MenuItem icon="🔒" label="Privacy Policy"   onClick={() => window.open('https://fix9ja.vercel.app/privacy')} />
-          <MenuItem icon="🚪" label="Sign Out" onClick={() => setShowLogout(true)} danger />
+          <MenuItem icon={Phone} label="Contact Support" sublabel={"WhatsApp: +"+import.meta.env.VITE_SUPPORT_WHATSAPP} onClick={() => window.open('https://wa.me/'+import.meta.env.VITE_SUPPORT_WHATSAPP)} />
+          <MenuItem icon={FileText} label="Terms of Service" onClick={() => window.open('https://fix9ja.vercel.app/terms')} />
+          <MenuItem icon={Lock} label="Privacy Policy"   onClick={() => window.open('https://fix9ja.vercel.app/privacy')} />
+          <MenuItem icon={LogOut} label="Sign Out" onClick={() => setShowLogout(true)} danger />
         </div>
 
         <p className="text-center text-xs text-ink-4 mt-6">Fix9ja v1.0.0 · Fix9ja Technologies Ltd</p>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { AlertTriangle, ClipboardList, CheckCircle2, Scale } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import PageHeader from '../components/layout/PageHeader'
 import Modal from '../components/ui/Modal'
@@ -65,7 +66,7 @@ const BookingCard = ({ job, onOpen, onPay, onConfirm, onDispute, walletBalance, 
           className="rounded-sm p-2.5 mb-3 flex items-center gap-2"
           style={{ background: '#FEF2F2', border: '1px solid #fecaca' }}
         >
-          <span className="text-sm">⚠️</span>
+          <AlertTriangle size={14} className="text-danger flex-shrink-0" />
           <p className="text-xs text-danger">
             Insufficient balance. Fund your wallet to pay.
           </p>
@@ -163,7 +164,7 @@ const DisputeModal = ({ open, onClose, job, onSubmit, loading }) => {
           className="rounded-sm p-3 flex items-start gap-2"
           style={{ background: '#FEF9EE' }}
         >
-          <span className="text-base flex-shrink-0">⚠️</span>
+          <AlertTriangle size={16} className="text-amber flex-shrink-0 mt-0.5" />
           <p className="text-xs text-ink-2 leading-relaxed">
             Funds are frozen during a dispute. Do not open a dispute unless you have a genuine issue.
           </p>
@@ -279,7 +280,13 @@ const Bookings = () => {
           <><JobCardSkeleton /><JobCardSkeleton /><JobCardSkeleton /></>
         ) : displayJobs.length === 0 ? (
           <EmptyState
-            icon={activeTab === 'active' ? '📋' : activeTab === 'completed' ? '✅' : '⚖️'}
+            icon={
+              activeTab === 'active'
+                ? <ClipboardList size={28} strokeWidth={1.6} />
+                : activeTab === 'completed'
+                  ? <CheckCircle2 size={28} strokeWidth={1.6} />
+                  : <Scale size={28} strokeWidth={1.6} />
+            }
             title={`No ${activeTab} bookings`}
             message={activeTab === 'active' ? 'Book a service to get started.' : `Your ${activeTab} jobs will appear here.`}
             action={activeTab === 'active' ? { label: 'Find an Artisan', onClick: () => goView(VIEWS.SERVICES) } : undefined}
