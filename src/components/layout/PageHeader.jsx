@@ -52,7 +52,7 @@ const PageHeader = ({
       className={`sticky top-0 z-20 ${bgClass} ${borderClass}`}
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
-      <div className="flex items-center gap-2 px-3 h-14 max-w-[480px] lg:max-w-4xl mx-auto lg:mx-0 lg:px-6">
+      <div className="flex items-center gap-2 px-3 h-14 max-w-[480px] lg:max-w-none mx-auto lg:mx-0 lg:px-8">
 
         {/* Back button */}
         {onBack !== undefined && (

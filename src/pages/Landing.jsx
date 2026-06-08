@@ -1,17 +1,7 @@
-import React, { useState, useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useApp } from '../context/AppContext'
 
 // ── Icons ──────────────────────────────────────────────────
-const IconMenu = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-    <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
-  </svg>
-)
-const IconClose = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-  </svg>
-)
 const IconCheck = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2A5A27" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
 )
@@ -35,8 +25,6 @@ const IconArrow = () => (
 )
 
 // ── Data ────────────────────────────────────────────────────
-const NAV_LINKS = ['Home', 'Services', 'How It Works', 'Pricing', 'Contact']
-
 const SERVICES = [
   { icon: <IconWrench />, title: 'Find Skilled Help', desc: 'Verified electricians, plumbers, carpenters, cleaners and more near you.', color: '#EEF6EE', stroke: '#2A5A27' },
   { icon: <IconUsers />, title: 'Register as Artisan', desc: 'Join thousands of skilled workers earning daily on Fix9ja.', color: '#FEF9EE', stroke: '#C89B3C' },
@@ -60,7 +48,6 @@ const TESTIMONIALS = [
 // ── Component ───────────────────────────────────────────────
 const Landing = () => {
   const { goView, VIEWS } = useApp()
-  const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
@@ -92,26 +79,17 @@ const Landing = () => {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
 
           {/* Logo */}
-          <button onClick={() => setMenuOpen(false)} className="flex items-baseline gap-[1px] select-none flex-shrink-0">
+          <button className="flex items-baseline gap-[1px] select-none flex-shrink-0">
             <span className="font-serif text-[1.8rem] leading-none text-navy" style={{ fontStyle: 'italic' }}>Fix</span>
             <span className="font-serif text-[1.8rem] leading-none" style={{ color: '#F5A623', fontStyle: 'italic' }}>9</span>
             <span className="font-serif text-[1.8rem] leading-none text-navy" style={{ fontStyle: 'italic' }}>ja</span>
           </button>
 
-          {/* Desktop nav links */}
-          <div className="hidden md:flex items-center gap-8">
-            {NAV_LINKS.map((link) => (
-              <button key={link} className="text-sm font-semibold text-ink-2 hover:text-brand transition-colors">
-                {link}
-              </button>
-            ))}
-          </div>
-
-          {/* Desktop CTA buttons */}
-          <div className="hidden md:flex items-center gap-3">
+          {/* CTA buttons */}
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               onClick={() => goView(VIEWS.AUTH, { tab: 'signin' })}
-              className="text-sm font-bold text-ink-2 hover:text-brand transition-colors px-4 py-2"
+              className="text-sm font-bold text-ink-2 hover:text-brand transition-colors px-3 sm:px-4 py-2"
             >
               Sign In
             </button>
@@ -119,49 +97,10 @@ const Landing = () => {
               onClick={() => goView(VIEWS.AUTH, { tab: 'signup' })}
               className="btn-primary text-sm px-5 py-2 min-h-[38px]"
             >
-              Get Started Free
+              Get Started
             </button>
           </div>
-
-          {/* Mobile hamburger */}
-          <button
-            onClick={() => setMenuOpen((o) => !o)}
-            className="md:hidden w-10 h-10 flex items-center justify-center text-ink rounded-sm hover:bg-surface transition-colors"
-          >
-            {menuOpen ? <IconClose /> : <IconMenu />}
-          </button>
         </div>
-
-        {/* Mobile menu dropdown */}
-        {menuOpen && (
-          <div className="md:hidden bg-white border-t border-border px-4 pb-4 shadow-lg">
-            <div className="flex flex-col gap-1 pt-2">
-              {NAV_LINKS.map((link) => (
-                <button
-                  key={link}
-                  onClick={() => setMenuOpen(false)}
-                  className="text-base font-semibold text-ink-2 hover:text-brand text-left py-3 border-b border-border/50 transition-colors"
-                >
-                  {link}
-                </button>
-              ))}
-              <div className="flex flex-col gap-2 pt-3">
-                <button
-                  onClick={() => { setMenuOpen(false); goView(VIEWS.AUTH, { tab: 'signin' }) }}
-                  className="btn-outline w-full py-3"
-                >
-                  Sign In
-                </button>
-                <button
-                  onClick={() => { setMenuOpen(false); goView(VIEWS.AUTH, { tab: 'signup' }) }}
-                  className="btn-primary w-full py-3"
-                >
-                  Get Started Free
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </nav>
 
       {/* ══════════════════════════════════════
