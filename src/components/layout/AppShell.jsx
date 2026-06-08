@@ -1,5 +1,6 @@
 import React from 'react'
 import BottomNav from './BottomNav'
+import SideNav from './SideNav'
 
 /**
  * AppShell - wraps every authenticated screen.
@@ -17,18 +18,22 @@ const AppShell = ({
   bgColor   = 'bg-surface',
 }) => {
   return (
-    <div className={`min-h-screen flex flex-col ${bgColor} max-w-[480px] mx-auto relative`}>
+    <div className={`min-h-screen ${bgColor} lg:flex`}>
+      {/* Desktop sidebar */}
+      {!hideNav && <SideNav />}
 
-      {/* Page content */}
-      <main
-        className={`flex-1 overflow-x-hidden ${noPadding ? '' : 'pb-20'}`}
-        style={{ paddingBottom: hideNav ? 0 : undefined }}
-      >
-        {children}
-      </main>
+      {/* App column: phone width on mobile, wide on desktop */}
+      <div className="flex flex-col min-h-screen mx-auto w-full max-w-[480px] lg:max-w-4xl lg:mx-0 lg:flex-1 relative">
+        <main
+          className={`flex-1 overflow-x-hidden ${noPadding ? '' : 'pb-20 lg:pb-8'}`}
+          style={{ paddingBottom: hideNav ? 0 : undefined }}
+        >
+          {children}
+        </main>
 
-      {/* Bottom navigation */}
-      {!hideNav && <BottomNav />}
+        {/* Mobile bottom navigation */}
+        {!hideNav && <BottomNav />}
+      </div>
     </div>
   )
 }

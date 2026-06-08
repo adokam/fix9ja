@@ -123,7 +123,7 @@ const BottomNav = () => {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-border"
+      className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-border lg:hidden"
       style={{
         height:           64,
         paddingBottom:    'env(safe-area-inset-bottom)',
