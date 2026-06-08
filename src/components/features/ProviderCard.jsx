@@ -1,6 +1,8 @@
 import React from 'react'
 import Avatar from '../ui/Avatar'
 import Badge from '../ui/Badge'
+import { formatDistance } from '../../utils/distance'
+import { MapPin } from 'lucide-react'
 
 const IconStar = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" fill="#F5A623" stroke="#F5A623" strokeWidth="1">
@@ -29,6 +31,7 @@ const ProviderCard = ({ provider, onViewProfile, onBook }) => {
   const reviewCount = provider.reviewCount || 0
   const jobsDone    = provider.jobsCompleted|| 0
   const isVerified  = provider.kycStatus   === 'verified'
+  const distanceLabel = formatDistance(provider.distanceKm)
 
   return (
     <div className="card p-4">
@@ -68,6 +71,12 @@ const ProviderCard = ({ provider, onViewProfile, onBook }) => {
             {jobsDone > 0 && (
               <span className="text-xs text-ink-4">
                 {jobsDone} {jobsDone === 1 ? 'job' : 'jobs'} done
+              </span>
+            )}
+            {distanceLabel && (
+              <span className="text-xs text-brand font-semibold flex items-center gap-0.5">
+                <MapPin size={12} strokeWidth={2} />
+                {distanceLabel}
               </span>
             )}
           </div>
