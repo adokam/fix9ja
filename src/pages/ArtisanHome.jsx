@@ -281,7 +281,7 @@ const ArtisanHome = () => {
               className="mt-3 rounded-sm p-3 flex items-start gap-2"
               style={{ background: '#FEF9EE', border: '1px solid #F5A623' + '40' }}
             >
-              <span className="text-base flex-shrink-0">⚠️</span>
+              <span className="text-amber flex-shrink-0 mt-0.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
               <div>
                 <p className="text-xs font-bold text-ink">Complete KYC to unlock all features</p>
                 <p className="text-xs text-ink-3 mt-0.5">Verify your identity to receive job requests and withdraw earnings.</p>

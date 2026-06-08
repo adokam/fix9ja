@@ -412,8 +412,8 @@ const ChatActive = () => {
       <div className="flex-1 overflow-y-auto px-4 py-4" style={{ WebkitOverflowScrolling: 'touch' }}>
         {messages.length === 0 && (
           <div className="flex flex-col items-center justify-center h-full text-center py-8">
-            <div className="w-14 h-14 rounded-full bg-green-lt flex items-center justify-center text-2xl mb-3">
-              💬
+            <div className="w-14 h-14 rounded-full bg-green-lt flex items-center justify-center text-brand mb-3">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             </div>
             <p className="text-sm font-bold text-ink mb-1">Start the conversation</p>
             <p className="text-xs text-ink-3 max-w-[200px]">

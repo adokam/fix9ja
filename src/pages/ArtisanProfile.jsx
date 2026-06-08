@@ -107,7 +107,7 @@ const BookModal = ({ open, onClose, provider, onConfirm, loading }) => {
     <Modal open={open} onClose={handleClose} title="Describe Your Job" showHandle showClose>
       <div className="flex flex-col gap-4 pb-2">
         <p className="text-sm text-ink-2">
-          Tell <span className="font-bold">{provider?.fullName}</span> what you need. Keep it brief — you can discuss details in chat.
+          Tell <span className="font-bold">{provider?.fullName}</span> what you need. Keep it brief, you can discuss details in chat.
         </p>
 
         <div>
@@ -132,7 +132,7 @@ const BookModal = ({ open, onClose, provider, onConfirm, loading }) => {
           className="rounded-sm p-3 flex items-start gap-2"
           style={{ background: '#F0FDF4', border: '1px solid #bbf7d0' }}
         >
-          <span className="text-base flex-shrink-0">💡</span>
+          <span className="text-brand flex-shrink-0 mt-0.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M2 9a7 7 0 0 1 14 0c0 2.4-1.2 4.5-3 5.7V17H5v-2.3C3.2 13.5 2 11.4 2 9z"/></svg></span>
           <p className="text-xs text-brand leading-relaxed">
             The artisan will send you a quote in chat. Payment is only made after you agree on a price.
           </p>

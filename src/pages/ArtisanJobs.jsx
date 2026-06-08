@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { Inbox, Wrench, CheckCircle2 } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import PageHeader from '../components/layout/PageHeader'
 import Modal from '../components/ui/Modal'
@@ -298,7 +299,13 @@ const ArtisanJobs = () => {
           <><JobCardSkeleton /><JobCardSkeleton /><JobCardSkeleton /></>
         ) : displayJobs.length === 0 ? (
           <EmptyState
-            icon={activeTab === 'requests' ? '📬' : activeTab === 'active' ? '🔧' : '✅'}
+            icon={
+              activeTab === 'requests'
+                ? <Inbox size={28} strokeWidth={1.6} />
+                : activeTab === 'active'
+                  ? <Wrench size={28} strokeWidth={1.6} />
+                  : <CheckCircle2 size={28} strokeWidth={1.6} />
+            }
             title={
               activeTab === 'requests' ? 'No new requests'
               : activeTab === 'active' ? 'No active jobs'
