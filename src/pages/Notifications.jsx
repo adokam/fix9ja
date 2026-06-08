@@ -7,11 +7,12 @@ import { useNotifications } from '../hooks/useNotifications'
 import { markNotificationRead, markAllNotificationsRead } from '../firebase/db'
 import { useAuth } from '../context/AuthContext'
 import { formatRelativeTime } from '../utils/format'
+import { Wallet, Landmark, CheckCircle2, XCircle, ClipboardList, Handshake, CreditCard, PartyPopper, Bell, AlertTriangle, BadgeCheck, Zap } from 'lucide-react'
 
 const NOTIF_ICONS = {
-  wallet_funded:'💰', withdrawal_requested:'🏦', withdrawal_completed:'✅', withdrawal_failed:'❌',
-  quote_received:'📋', quote_accepted:'🤝', job_paid:'💳', job_completed:'🎉',
-  job_done_requested:'🔔', dispute_opened:'⚠️', kyc_verified:'🪪', bill_payment:'⚡',
+  wallet_funded: Wallet, withdrawal_requested: Landmark, withdrawal_completed: CheckCircle2, withdrawal_failed: XCircle,
+  quote_received: ClipboardList, quote_accepted: Handshake, job_paid: CreditCard, job_completed: PartyPopper,
+  job_done_requested: Bell, dispute_opened: AlertTriangle, kyc_verified: BadgeCheck, bill_payment: Zap,
 }
 
 const Notifications = () => {
@@ -41,14 +42,16 @@ const Notifications = () => {
 
       <div className="pb-6">
         {notifications.length === 0 ? (
-          <EmptyState icon="🔔" title="No notifications yet" message="You will see job updates, payment alerts and more here." />
+          <EmptyState icon={<Bell size={28} strokeWidth={1.6} />} title="No notifications yet" message="You will see job updates, payment alerts and more here." />
         ) : (
           <div className="divide-y divide-border">
-            {notifications.map((notif) => (
+            {notifications.map((notif) => {
+              const NIcon = NOTIF_ICONS[notif.type] || Bell
+              return (
               <button key={notif.id} onClick={() => handleTap(notif)}
                 className={'flex items-start gap-3 px-content py-4 w-full text-left transition-colors hover:bg-surface '+(notif.read?'':'bg-green-lt/50')}>
-                <div className="w-9 h-9 rounded-full bg-white border border-border flex items-center justify-center text-lg flex-shrink-0 mt-0.5">
-                  {NOTIF_ICONS[notif.type] || '🔔'}
+                <div className="w-9 h-9 rounded-full bg-white border border-border flex items-center justify-center flex-shrink-0 mt-0.5 text-ink-2">
+                  <NIcon size={16} strokeWidth={1.8} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className={'text-sm font-bold text-ink truncate '+(notif.read?'font-semibold':'')}>{notif.title}</p>
@@ -57,7 +60,7 @@ const Notifications = () => {
                 </div>
                 {!notif.read && <span className="w-2 h-2 rounded-full bg-brand flex-shrink-0 mt-2" />}
               </button>
-            ))}
+            )})}
           </div>
         )}
       </div>

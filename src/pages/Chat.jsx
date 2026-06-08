@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { subscribeToUserJobs, subscribeToArtisanJobs } from '../firebase/db'
 import { formatRelativeTime } from '../utils/format'
+import { MessageSquare } from 'lucide-react'
 
 const Chat = () => {
   const { currentUser, isArtisan } = useAuth()
@@ -51,7 +52,7 @@ const Chat = () => {
           </div>
         ) : jobs.length === 0 ? (
           <EmptyState
-            icon="💬"
+            icon={<MessageSquare size={28} strokeWidth={1.6} />}
             title="No chats yet"
             message={isArtisan
               ? 'Accept a job request to start chatting with homeowners.'

@@ -12,6 +12,7 @@ import { useNotifications } from '../hooks/useNotifications'
 import { subscribeToUserJobs } from '../firebase/db'
 import { getGreeting, getFirstName, formatRelativeTime } from '../utils/format'
 import { JOB_STATUS } from '../utils/constants'
+import { Zap, Wrench, Snowflake, Sparkles, Smartphone, Wifi, Lightbulb, Tv, ClipboardList, MessageSquare } from 'lucide-react'
 
 // =============================================
 // ICONS
@@ -38,44 +39,20 @@ const IconChevron = () => (
 // SERVICE GRID ITEMS
 // =============================================
 const SERVICE_ITEMS = [
-  {
-    label: 'Electrician',
-    emoji: '⚡',
-    skill: 'Electrician',
-    bg:    '#FEF9EE',
-    color: '#C89B3C',
-  },
-  {
-    label: 'Plumber',
-    emoji: '🔧',
-    skill: 'Plumber',
-    bg:    '#EFF6FF',
-    color: '#1D4ED8',
-  },
-  {
-    label: 'AC Repair',
-    emoji: '❄️',
-    skill: 'AC Technician',
-    bg:    '#ECFEFF',
-    color: '#0E7490',
-  },
-  {
-    label: 'Cleaner',
-    emoji: '🧹',
-    skill: 'House Cleaner',
-    bg:    '#F0FDF4',
-    color: '#2A5A27',
-  },
+  { label: 'Electrician', Icon: Zap,       skill: 'Electrician',   bg: '#FEF9EE', color: '#C89B3C' },
+  { label: 'Plumber',     Icon: Wrench,    skill: 'Plumber',       bg: '#EFF6FF', color: '#1D4ED8' },
+  { label: 'AC Repair',   Icon: Snowflake, skill: 'AC Technician', bg: '#ECFEFF', color: '#0E7490' },
+  { label: 'Cleaner',     Icon: Sparkles,  skill: 'House Cleaner', bg: '#F0FDF4', color: '#2A5A27' },
 ]
 
 // =============================================
 // QUICK PAY ITEMS
 // =============================================
 const QUICK_PAY_ITEMS = [
-  { label: 'Airtime',  emoji: '📱', bg: '#F0FDF4', color: '#2A5A27' },
-  { label: 'Data',     emoji: '📶', bg: '#EFF6FF', color: '#1D4ED8' },
-  { label: 'NEPA',     emoji: '💡', bg: '#FEF9EE', color: '#C89B3C' },
-  { label: 'Cable TV', emoji: '📺', bg: '#FFF1F2', color: '#BE123C' },
+  { label: 'Airtime',  Icon: Smartphone, bg: '#F0FDF4', color: '#2A5A27' },
+  { label: 'Data',     Icon: Wifi,       bg: '#EFF6FF', color: '#1D4ED8' },
+  { label: 'NEPA',     Icon: Lightbulb,  bg: '#FEF9EE', color: '#C89B3C' },
+  { label: 'Cable TV', Icon: Tv,         bg: '#FFF1F2', color: '#BE123C' },
 ]
 
 // =============================================
@@ -182,7 +159,7 @@ const Home = () => {
               className="rounded-md border border-border bg-white flex items-center gap-4 p-4"
               style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}
             >
-              <span className="text-2xl">📋</span>
+              <span className="w-10 h-10 rounded-full bg-surface flex items-center justify-center text-ink-3"><ClipboardList size={20} /></span>
               <div>
                 <p className="text-sm font-bold text-ink">No active bookings</p>
                 <p className="text-xs text-ink-3 mt-0.5">Book an artisan to get started</p>
@@ -221,10 +198,10 @@ const Home = () => {
                 className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform"
               >
                 <div
-                  className="w-14 h-14 rounded-md flex items-center justify-center text-2xl"
-                  style={{ background: svc.bg }}
+                  className="w-14 h-14 rounded-md flex items-center justify-center"
+                  style={{ background: svc.bg, color: svc.color }}
                 >
-                  {svc.emoji}
+                  <svc.Icon size={24} strokeWidth={1.8} />
                 </div>
                 <span className="text-xs font-semibold text-ink-2 text-center leading-tight">
                   {svc.label}
@@ -261,10 +238,10 @@ const Home = () => {
                 className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform"
               >
                 <div
-                  className="w-14 h-14 rounded-md flex items-center justify-center text-2xl"
-                  style={{ background: item.bg }}
+                  className="w-14 h-14 rounded-md flex items-center justify-center"
+                  style={{ background: item.bg, color: item.color }}
                 >
-                  {item.emoji}
+                  <item.Icon size={24} strokeWidth={1.8} />
                 </div>
                 <span className="text-xs font-semibold text-ink-2 text-center leading-tight">
                   {item.label}
@@ -302,7 +279,7 @@ const Home = () => {
             </div>
           ) : recentChats.length === 0 ? (
             <EmptyState
-              icon="💬"
+              icon={<MessageSquare size={28} strokeWidth={1.6} />}
               title="No chats yet"
               message="Your conversations with artisans will appear here"
               compact

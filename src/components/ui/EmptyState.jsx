@@ -1,5 +1,6 @@
 import React from 'react'
 import Button from './Button'
+import { Inbox } from 'lucide-react'
 
 /**
  * EmptyState - shown when a list or section has no data.
@@ -12,7 +13,7 @@ import Button from './Button'
  *   compact   - smaller version for use inside cards
  */
 const EmptyState = ({
-  icon    = '📭',
+  icon    = <Inbox size={28} strokeWidth={1.6} />,
   title,
   message,
   action,
