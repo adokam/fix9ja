@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { Inbox } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import WalletCard from '../components/features/WalletCard'
 import Avatar from '../components/ui/Avatar'
@@ -361,7 +362,7 @@ const ArtisanHome = () => {
             </div>
           ) : openRequests.length === 0 ? (
             <EmptyState
-              icon="📬"
+              icon={<Inbox size={24} strokeWidth={1.6} />}
               title="No new requests"
               message="New job requests from homeowners will appear here"
               compact

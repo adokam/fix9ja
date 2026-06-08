@@ -37,7 +37,7 @@ const Referral = () => {
       <div className="px-content py-6 flex flex-col gap-5">
         {/* Hero */}
         <div className="rounded-md p-6 text-center text-white" style={{background:'linear-gradient(135deg, #0A192F 0%, #1a3a5c 100%)'}}>
-          <p className="text-4xl mb-3">🎁</p>
+          <div className="w-14 h-14 rounded-full bg-white/10 mx-auto mb-3 flex items-center justify-center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg></div>
           <h2 className="text-xl font-bold text-white mb-1">Earn {formatNaira(REFERRAL_BONUS)} per referral</h2>
           <p className="text-sm text-white/70">Both you and your friend earn {formatNaira(REFERRAL_BONUS)} when they sign up with your code.</p>
         </div>
