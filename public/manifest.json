@@ -1,0 +1,17 @@
+{
+  "name": "Fix9ja - Your Home, Completely Sorted",
+  "short_name": "Fix9ja",
+  "description": "Find verified artisans and pay your bills with ease.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#2A5A27",
+  "theme_color": "#0A192F",
+  "orientation": "portrait",
+  "lang": "en-NG",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
