@@ -13,6 +13,7 @@ import { subscribeToUserJobs } from '../firebase/db'
 import { getGreeting, getFirstName, formatRelativeTime } from '../utils/format'
 import { JOB_STATUS } from '../utils/constants'
 import { Zap, Wrench, Snowflake, Sparkles, Smartphone, Wifi, Lightbulb, Tv, ClipboardList, MessageSquare } from 'lucide-react'
+import ServiceSearch from '../components/features/ServiceSearch'
 
 // =============================================
 // ICONS
@@ -134,6 +135,13 @@ const Home = () => {
 
       {/* ====== SCROLLABLE CONTENT ====== */}
       <div className="px-content pt-5 flex flex-col gap-6 pb-6">
+
+        {/* Searchable service catalog */}
+        <ServiceSearch
+          variant="button"
+          placeholder="Search any service..."
+          onSelect={(val) => goView(VIEWS.SERVICES, { skill: val })}
+        />
 
         {/* Active Bookings */}
         <section>
