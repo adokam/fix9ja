@@ -306,10 +306,15 @@ const ChatActive = () => {
     if (ok) setShowDispute(false)
   }
 
-  const handleAcceptPay = async (amount) => {
-    const ok = await acceptQuote(jobId)
-    if (ok) {
-      await payForJob(jobId)
+  // Accept-from-bubble: only accept the quote here. The homeowner then sees the
+  // "Pay Now" action in the JobStatusBar. Keeping each backend call separate
+  // makes failures easy to trace.
+  const handleAcceptQuote = async () => {
+    setActionLoading(true)
+    try {
+      await acceptQuote(jobId)
+    } finally {
+      setActionLoading(false)
     }
   }
 
