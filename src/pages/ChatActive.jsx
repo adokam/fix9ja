@@ -229,6 +229,8 @@ const ChatActive = () => {
   const [recordingMode, setRecordingMode] = useState(false)
   const [showQuote,     setShowQuote]     = useState(false)
   const [showDispute,   setShowDispute]   = useState(false)
+  const [showSchedule,  setShowSchedule]  = useState(false)
+  const [scheduling,    setScheduling]    = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
   const [showMenu,      setShowMenu]      = useState(false)
 
@@ -237,7 +239,7 @@ const ChatActive = () => {
 
   const {
     messages, typingUsers, sending, voiceLoading,
-    sendText, sendVoice, sendQuote, handleTyping,
+    sendText, sendVoice, sendQuote, sendSystemMessage, handleTyping,
   } = useChat(jobId)
 
   const {
@@ -316,6 +318,29 @@ const ChatActive = () => {
       await acceptQuote(jobId)
     } finally {
       setActionLoading(false)
+    }
+  }
+
+  // Schedule (or reschedule) the appointment. Writes to Firestore directly —
+  // this is a frontend-only field that both parties subscribe to via the job
+  // doc — and drops a system message into the chat so the other party sees it.
+  const handleScheduleConfirm = async (iso) => {
+    if (!jobId || !currentUser?.uid) return
+    setScheduling(true)
+    try {
+      await scheduleAppointment(jobId, iso, currentUser.uid)
+      const d = new Date(iso)
+      const label = `${formatDate(d)} at ${formatTime(d)}`
+      await sendSystemMessage(
+        `Appointment ${job?.scheduledAt ? 'rescheduled' : 'scheduled'} for ${label}`
+      )
+      toast.success('Appointment set')
+      setShowSchedule(false)
+    } catch (err) {
+      console.error('[handleScheduleConfirm] failed', err)
+      toast.error('Could not save appointment. Try again.')
+    } finally {
+      setScheduling(false)
     }
   }
 
