@@ -484,6 +484,15 @@ const ChatActive = () => {
             actionLoading={actionLoading}
           />
         )}
+
+        {/* Appointment bar (visible whenever a date has been set) */}
+        {job?.scheduledAt && (
+          <AppointmentBar
+            scheduledAt={job.scheduledAt}
+            canEdit={[JOB_STATUS.LOCKED, JOB_STATUS.PAID, JOB_STATUS.IN_PROGRESS].includes(job.status)}
+            onEdit={() => setShowSchedule(true)}
+          />
+        )}
       </div>
 
       {/* Messages area */}
