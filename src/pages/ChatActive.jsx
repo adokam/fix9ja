@@ -617,6 +617,14 @@ const ChatActive = () => {
         onSubmit={handleDisputeSubmit}
         loading={jobLoading}
       />
+
+      <AppointmentModal
+        open={showSchedule}
+        onClose={() => setShowSchedule(false)}
+        onConfirm={handleScheduleConfirm}
+        loading={scheduling}
+        currentValue={job?.scheduledAt}
+      />
     </div>
   )
 }
