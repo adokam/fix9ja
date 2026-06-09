@@ -420,41 +420,58 @@ const ChatActive = () => {
               </button>
             )}
 
-            {/* Artisan-only menu: send quote (only while job is awaiting/has a quote) */}
-            {isArtisan && job && [JOB_STATUS.OPEN, JOB_STATUS.QUOTED].includes(job.status) && (
-              <div className="relative">
-                <button
-                  onClick={() => setShowMenu((s) => !s)}
-                  className="w-9 h-9 flex items-center justify-center text-ink-3 hover:bg-surface rounded-full transition-colors"
-                  aria-label="Open chat menu"
-                >
-                  <IconDots />
-                </button>
-                {showMenu && (
-                  <>
-                    <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)} />
-                    <div className="absolute right-0 top-10 bg-white rounded-md border border-border shadow-modal z-20 min-w-[160px] overflow-hidden">
-                      <button
-                        onClick={() => { setShowMenu(false); setShowQuote(true) }}
-                        className="w-full px-4 py-3 text-sm font-semibold text-ink text-left hover:bg-surface transition-colors"
-                      >
-                        {job.status === JOB_STATUS.QUOTED ? 'Send New Quote' : 'Send Quote'}
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* Dispute button for homeowner */}
-            {isHomeowner && job && ['paid','in_progress','job_done_requested'].includes(job.status) && (
-              <button
-                onClick={() => setShowDispute(true)}
-                className="w-9 h-9 flex items-center justify-center text-ink-3 hover:bg-surface rounded-full transition-colors"
-              >
-                <IconDots />
-              </button>
-            )}
+            {/* Unified actions menu — collects every action available to the
+                current user for the current job state. The dots button only
+                renders if at least one action is available. */}
+            {(() => {
+              if (!job) return null
+              const canSendQuote   = isArtisan && [JOB_STATUS.OPEN, JOB_STATUS.QUOTED].includes(job.status)
+              const canSchedule    = [JOB_STATUS.LOCKED, JOB_STATUS.PAID, JOB_STATUS.IN_PROGRESS].includes(job.status)
+              const canDispute     = isHomeowner && [JOB_STATUS.PAID, JOB_STATUS.IN_PROGRESS, JOB_STATUS.JOB_DONE_REQUESTED].includes(job.status)
+              if (!canSendQuote && !canSchedule && !canDispute) return null
+              return (
+                <div className="relative">
+                  <button
+                    onClick={() => setShowMenu((s) => !s)}
+                    className="w-9 h-9 flex items-center justify-center text-ink-3 hover:bg-surface rounded-full transition-colors"
+                    aria-label="Open chat menu"
+                  >
+                    <IconDots />
+                  </button>
+                  {showMenu && (
+                    <>
+                      <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)} />
+                      <div className="absolute right-0 top-10 bg-white rounded-md border border-border shadow-modal z-20 min-w-[180px] overflow-hidden">
+                        {canSendQuote && (
+                          <button
+                            onClick={() => { setShowMenu(false); setShowQuote(true) }}
+                            className="w-full px-4 py-3 text-sm font-semibold text-ink text-left hover:bg-surface transition-colors"
+                          >
+                            {job.status === JOB_STATUS.QUOTED ? 'Send New Quote' : 'Send Quote'}
+                          </button>
+                        )}
+                        {canSchedule && (
+                          <button
+                            onClick={() => { setShowMenu(false); setShowSchedule(true) }}
+                            className="w-full px-4 py-3 text-sm font-semibold text-ink text-left hover:bg-surface transition-colors"
+                          >
+                            {job.scheduledAt ? 'Reschedule Appointment' : 'Schedule Appointment'}
+                          </button>
+                        )}
+                        {canDispute && (
+                          <button
+                            onClick={() => { setShowMenu(false); setShowDispute(true) }}
+                            className="w-full px-4 py-3 text-sm font-semibold text-danger text-left hover:bg-red-50 transition-colors"
+                          >
+                            Open Dispute
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )
+            })()}
           </div>
         </div>
 
