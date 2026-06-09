@@ -101,6 +101,43 @@ const JobStatusBar = ({ job, isHomeowner, onAction, actionLoading }) => {
 }
 
 // =============================================
+// APPOINTMENT BAR
+// Shown below the status bar when an appointment has been scheduled.
+// =============================================
+const AppointmentBar = ({ scheduledAt, canEdit, onEdit }) => {
+  if (!scheduledAt) return null
+  const d = scheduledAt?.toDate ? scheduledAt.toDate() : new Date(scheduledAt)
+  if (isNaN(d.getTime())) return null
+  return (
+    <div
+      className="flex items-center justify-between gap-3 px-4 py-2 border-b border-border"
+      style={{ background: '#EFF6FF' }}
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8"  y1="2" x2="8"  y2="6"/>
+          <line x1="3"  y1="10" x2="21" y2="10"/>
+        </svg>
+        <p className="text-xs font-semibold truncate" style={{ color: '#1D4ED8' }}>
+          Appointment: {formatDate(d)} at {formatTime(d)}
+        </p>
+      </div>
+      {canEdit && (
+        <button
+          onClick={onEdit}
+          className="flex-shrink-0 text-2xs font-bold underline"
+          style={{ color: '#1D4ED8' }}
+        >
+          Reschedule
+        </button>
+      )}
+    </div>
+  )
+}
+
+// =============================================
 // QUOTE SEND MODAL (artisan only)
 // =============================================
 const QuoteSendModal = ({ open, onClose, onSend, loading }) => {
