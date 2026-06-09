@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { AlertTriangle, ClipboardList, CheckCircle2, Scale } from 'lucide-react'
+import { AlertTriangle, ClipboardList, CheckCircle2, Scale, Calendar } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import PageHeader from '../components/layout/PageHeader'
 import Modal from '../components/ui/Modal'
@@ -12,7 +12,7 @@ import { useApp } from '../context/AppContext'
 import { useJob } from '../hooks/useJob'
 import { useWallet } from '../hooks/useWallet'
 import { subscribeToUserJobs } from '../firebase/db'
-import { formatNaira, formatRelativeTime } from '../utils/format'
+import { formatNaira, formatRelativeTime, formatDate, formatTime } from '../utils/format'
 import { JOB_STATUS, DISPUTE_REASONS } from '../utils/constants'
 
 // =============================================
@@ -59,6 +59,23 @@ const BookingCard = ({ job, onOpen, onPay, onConfirm, onDispute, walletBalance, 
           )}
         </div>
       )}
+
+      {/* Scheduled appointment */}
+      {job.scheduledAt && !isComplete && (() => {
+        const d = job.scheduledAt?.toDate ? job.scheduledAt.toDate() : new Date(job.scheduledAt)
+        if (isNaN(d.getTime())) return null
+        return (
+          <div
+            className="rounded-sm p-2.5 mb-3 flex items-center gap-2"
+            style={{ background: '#EFF6FF', border: '1px solid #bfdbfe' }}
+          >
+            <Calendar size={14} className="flex-shrink-0" style={{ color: '#1D4ED8' }} />
+            <p className="text-xs font-semibold" style={{ color: '#1D4ED8' }}>
+              {formatDate(d)} at {formatTime(d)}
+            </p>
+          </div>
+        )
+      })()}
 
       {/* Insufficient balance warning */}
       {canPay && !canAfford && (

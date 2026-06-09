@@ -5,13 +5,14 @@ import Modal from '../components/ui/Modal'
 import Spinner from '../components/ui/Spinner'
 import MessageBubble from '../components/features/MessageBubble'
 import VoiceRecorder from '../components/features/VoiceRecorder'
+import AppointmentModal from '../components/features/AppointmentModal'
 import { JobStatusBadge } from '../components/ui/Badge'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { useChat } from '../hooks/useChat'
 import { useJob } from '../hooks/useJob'
-import { subscribeToJob } from '../firebase/db'
-import { formatNaira } from '../utils/format'
+import { subscribeToJob, scheduleAppointment } from '../firebase/db'
+import { formatNaira, formatDate, formatTime } from '../utils/format'
 import { JOB_STATUS, DISPUTE_REASONS } from '../utils/constants'
 import toast from 'react-hot-toast'
 
@@ -93,6 +94,43 @@ const JobStatusBar = ({ job, isHomeowner, onAction, actionLoading }) => {
           style={{ background: config.textColor }}
         >
           {actionLoading ? <Spinner size="sm" color="white" /> : config.btn}
+        </button>
+      )}
+    </div>
+  )
+}
+
+// =============================================
+// APPOINTMENT BAR
+// Shown below the status bar when an appointment has been scheduled.
+// =============================================
+const AppointmentBar = ({ scheduledAt, canEdit, onEdit }) => {
+  if (!scheduledAt) return null
+  const d = scheduledAt?.toDate ? scheduledAt.toDate() : new Date(scheduledAt)
+  if (isNaN(d.getTime())) return null
+  return (
+    <div
+      className="flex items-center justify-between gap-3 px-4 py-2 border-b border-border"
+      style={{ background: '#EFF6FF' }}
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1D4ED8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8"  y1="2" x2="8"  y2="6"/>
+          <line x1="3"  y1="10" x2="21" y2="10"/>
+        </svg>
+        <p className="text-xs font-semibold truncate" style={{ color: '#1D4ED8' }}>
+          Appointment: {formatDate(d)} at {formatTime(d)}
+        </p>
+      </div>
+      {canEdit && (
+        <button
+          onClick={onEdit}
+          className="flex-shrink-0 text-2xs font-bold underline"
+          style={{ color: '#1D4ED8' }}
+        >
+          Reschedule
         </button>
       )}
     </div>
@@ -228,6 +266,8 @@ const ChatActive = () => {
   const [recordingMode, setRecordingMode] = useState(false)
   const [showQuote,     setShowQuote]     = useState(false)
   const [showDispute,   setShowDispute]   = useState(false)
+  const [showSchedule,  setShowSchedule]  = useState(false)
+  const [scheduling,    setScheduling]    = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
   const [showMenu,      setShowMenu]      = useState(false)
 
@@ -236,7 +276,7 @@ const ChatActive = () => {
 
   const {
     messages, typingUsers, sending, voiceLoading,
-    sendText, sendVoice, sendQuote, handleTyping,
+    sendText, sendVoice, sendQuote, sendSystemMessage, handleTyping,
   } = useChat(jobId)
 
   const {
@@ -318,6 +358,29 @@ const ChatActive = () => {
     }
   }
 
+  // Schedule (or reschedule) the appointment. Writes to Firestore directly —
+  // this is a frontend-only field that both parties subscribe to via the job
+  // doc — and drops a system message into the chat so the other party sees it.
+  const handleScheduleConfirm = async (iso) => {
+    if (!jobId || !currentUser?.uid) return
+    setScheduling(true)
+    try {
+      await scheduleAppointment(jobId, iso, currentUser.uid)
+      const d = new Date(iso)
+      const label = `${formatDate(d)} at ${formatTime(d)}`
+      await sendSystemMessage(
+        `Appointment ${job?.scheduledAt ? 'rescheduled' : 'scheduled'} for ${label}`
+      )
+      toast.success('Appointment set')
+      setShowSchedule(false)
+    } catch (err) {
+      console.error('[handleScheduleConfirm] failed', err)
+      toast.error('Could not save appointment. Try again.')
+    } finally {
+      setScheduling(false)
+    }
+  }
+
   return (
     <div
       className="flex flex-col max-w-[480px] mx-auto"
@@ -357,41 +420,58 @@ const ChatActive = () => {
               </button>
             )}
 
-            {/* Artisan-only menu: send quote (only while job is awaiting/has a quote) */}
-            {isArtisan && job && [JOB_STATUS.OPEN, JOB_STATUS.QUOTED].includes(job.status) && (
-              <div className="relative">
-                <button
-                  onClick={() => setShowMenu((s) => !s)}
-                  className="w-9 h-9 flex items-center justify-center text-ink-3 hover:bg-surface rounded-full transition-colors"
-                  aria-label="Open chat menu"
-                >
-                  <IconDots />
-                </button>
-                {showMenu && (
-                  <>
-                    <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)} />
-                    <div className="absolute right-0 top-10 bg-white rounded-md border border-border shadow-modal z-20 min-w-[160px] overflow-hidden">
-                      <button
-                        onClick={() => { setShowMenu(false); setShowQuote(true) }}
-                        className="w-full px-4 py-3 text-sm font-semibold text-ink text-left hover:bg-surface transition-colors"
-                      >
-                        {job.status === JOB_STATUS.QUOTED ? 'Send New Quote' : 'Send Quote'}
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* Dispute button for homeowner */}
-            {isHomeowner && job && ['paid','in_progress','job_done_requested'].includes(job.status) && (
-              <button
-                onClick={() => setShowDispute(true)}
-                className="w-9 h-9 flex items-center justify-center text-ink-3 hover:bg-surface rounded-full transition-colors"
-              >
-                <IconDots />
-              </button>
-            )}
+            {/* Unified actions menu — collects every action available to the
+                current user for the current job state. The dots button only
+                renders if at least one action is available. */}
+            {(() => {
+              if (!job) return null
+              const canSendQuote   = isArtisan && [JOB_STATUS.OPEN, JOB_STATUS.QUOTED].includes(job.status)
+              const canSchedule    = [JOB_STATUS.LOCKED, JOB_STATUS.PAID, JOB_STATUS.IN_PROGRESS].includes(job.status)
+              const canDispute     = isHomeowner && [JOB_STATUS.PAID, JOB_STATUS.IN_PROGRESS, JOB_STATUS.JOB_DONE_REQUESTED].includes(job.status)
+              if (!canSendQuote && !canSchedule && !canDispute) return null
+              return (
+                <div className="relative">
+                  <button
+                    onClick={() => setShowMenu((s) => !s)}
+                    className="w-9 h-9 flex items-center justify-center text-ink-3 hover:bg-surface rounded-full transition-colors"
+                    aria-label="Open chat menu"
+                  >
+                    <IconDots />
+                  </button>
+                  {showMenu && (
+                    <>
+                      <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)} />
+                      <div className="absolute right-0 top-10 bg-white rounded-md border border-border shadow-modal z-20 min-w-[180px] overflow-hidden">
+                        {canSendQuote && (
+                          <button
+                            onClick={() => { setShowMenu(false); setShowQuote(true) }}
+                            className="w-full px-4 py-3 text-sm font-semibold text-ink text-left hover:bg-surface transition-colors"
+                          >
+                            {job.status === JOB_STATUS.QUOTED ? 'Send New Quote' : 'Send Quote'}
+                          </button>
+                        )}
+                        {canSchedule && (
+                          <button
+                            onClick={() => { setShowMenu(false); setShowSchedule(true) }}
+                            className="w-full px-4 py-3 text-sm font-semibold text-ink text-left hover:bg-surface transition-colors"
+                          >
+                            {job.scheduledAt ? 'Reschedule Appointment' : 'Schedule Appointment'}
+                          </button>
+                        )}
+                        {canDispute && (
+                          <button
+                            onClick={() => { setShowMenu(false); setShowDispute(true) }}
+                            className="w-full px-4 py-3 text-sm font-semibold text-danger text-left hover:bg-red-50 transition-colors"
+                          >
+                            Open Dispute
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )
+            })()}
           </div>
         </div>
 
@@ -402,6 +482,15 @@ const ChatActive = () => {
             isHomeowner={isHomeowner}
             onAction={handleStatusAction}
             actionLoading={actionLoading}
+          />
+        )}
+
+        {/* Appointment bar (visible whenever a date has been set) */}
+        {job?.scheduledAt && (
+          <AppointmentBar
+            scheduledAt={job.scheduledAt}
+            canEdit={[JOB_STATUS.LOCKED, JOB_STATUS.PAID, JOB_STATUS.IN_PROGRESS].includes(job.status)}
+            onEdit={() => setShowSchedule(true)}
           />
         )}
       </div>
@@ -527,6 +616,14 @@ const ChatActive = () => {
         onClose={() => setShowDispute(false)}
         onSubmit={handleDisputeSubmit}
         loading={jobLoading}
+      />
+
+      <AppointmentModal
+        open={showSchedule}
+        onClose={() => setShowSchedule(false)}
+        onConfirm={handleScheduleConfirm}
+        loading={scheduling}
+        currentValue={job?.scheduledAt}
       />
     </div>
   )

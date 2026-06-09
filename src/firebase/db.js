@@ -25,6 +25,15 @@ export const subscribeToTransactions = (uid, cb, lim=20) => { const q = query(co
 export const createJob = (data) => addDoc(collection(db,'jobs'), {...data, status:'open', createdAt:serverTimestamp()})
 export const getJob    = async (jobId) => { const s = await getDoc(doc(db,'jobs',jobId)); return s.exists() ? {id:s.id,...s.data()} : null }
 export const updateJob = (jobId, data) => updateDoc(doc(db,'jobs',jobId), data)
+// Schedule (or reschedule) an appointment for a job.
+// `whenIso` is an ISO-8601 string from a <input type="datetime-local"> field.
+// `proposedBy` is the uid of whoever set/changed it.
+export const scheduleAppointment = (jobId, whenIso, proposedBy) =>
+  updateJob(jobId, {
+    scheduledAt:        new Date(whenIso),
+    scheduledBy:        proposedBy,
+    scheduledUpdatedAt: serverTimestamp(),
+  })
 export const subscribeToJob = (jobId, cb) => onSnapshot(doc(db,'jobs',jobId), (s) => { if(s.exists()) cb({id:s.id,...s.data()}) })
 export const subscribeToUserJobs = (uid, cb) => { const q = query(collection(db,'jobs'),where('userId','==',uid),orderBy('createdAt','desc')); return onSnapshot(q,(s)=>cb(s.docs.map((d)=>({id:d.id,...d.data()})))) }
 export const subscribeToArtisanJobs = (uid, cb) => { const q = query(collection(db,'jobs'),where('artisanId','==',uid),orderBy('createdAt','desc')); return onSnapshot(q,(s)=>cb(s.docs.map((d)=>({id:d.id,...d.data()})))) }

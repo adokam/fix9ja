@@ -52,7 +52,12 @@ export const AuthProvider = ({ children }) => {
     currentUser, userProfile, walletData, authLoading,
     isAuthenticated: !!currentUser,
     isAdmin:         userProfile?.role === 'admin',
-    isArtisan:       ['provider','artisan','provider_pending'].includes(userProfile?.role),
+    // `isArtisan` is driven by the user-selected mode (persisted on the profile
+    // as `activeMode`). Falls back to role-based detection for legacy users who
+    // signed up before the mode switcher existed.
+    isArtisan: userProfile?.activeMode
+      ? userProfile.activeMode === 'artisan'
+      : ['provider','artisan','provider_pending'].includes(userProfile?.role),
     isKycVerified:   userProfile?.kycStatus === 'verified',
     isSuspended:     userProfile?.suspended === true,
   }
