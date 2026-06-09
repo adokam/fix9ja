@@ -357,12 +357,13 @@ const ChatActive = () => {
               </button>
             )}
 
-            {/* Menu for artisan-only actions */}
-            {isArtisan && (
+            {/* Artisan-only menu: send quote (only while job is awaiting/has a quote) */}
+            {isArtisan && job && [JOB_STATUS.OPEN, JOB_STATUS.QUOTED].includes(job.status) && (
               <div className="relative">
                 <button
                   onClick={() => setShowMenu((s) => !s)}
                   className="w-9 h-9 flex items-center justify-center text-ink-3 hover:bg-surface rounded-full transition-colors"
+                  aria-label="Open chat menu"
                 >
                   <IconDots />
                 </button>
@@ -374,16 +375,8 @@ const ChatActive = () => {
                         onClick={() => { setShowMenu(false); setShowQuote(true) }}
                         className="w-full px-4 py-3 text-sm font-semibold text-ink text-left hover:bg-surface transition-colors"
                       >
-                        Send Quote
+                        {job.status === JOB_STATUS.QUOTED ? 'Send New Quote' : 'Send Quote'}
                       </button>
-                      {isHomeowner && job && ['paid','in_progress','job_done_requested'].includes(job.status) && (
-                        <button
-                          onClick={() => { setShowMenu(false); setShowDispute(true) }}
-                          className="w-full px-4 py-3 text-sm font-semibold text-danger text-left hover:bg-red-50 transition-colors"
-                        >
-                          Open Dispute
-                        </button>
-                      )}
                     </div>
                   </>
                 )}
@@ -427,14 +420,24 @@ const ChatActive = () => {
           </div>
         )}
 
-        {messages.map((msg) => (
-          <MessageBubble
-            key={msg.id}
-            message={msg}
-            isSent={msg.senderId === currentUser?.uid}
-            onAcceptPay={handleAcceptPay}
-          />
-        ))}
+        {messages.map((msg) => {
+          // The "Accept and Pay" button only appears on the *active* quote bubble:
+          // the job must still be in QUOTED state and the bubble's amount must
+          // match the current quoteAmount on the job. This hides stale quote
+          // bubbles after a new quote is sent or after acceptance.
+          const isActiveQuote =
+            msg.type === 'quote' &&
+            job?.status === JOB_STATUS.QUOTED &&
+            Number(msg.amount) === Number(job?.quoteAmount)
+          return (
+            <MessageBubble
+              key={msg.id}
+              message={msg}
+              isSent={msg.senderId === currentUser?.uid}
+              onAcceptPay={isActiveQuote ? handleAcceptQuote : null}
+            />
+          )
+        })}
 
         {/* Typing indicator */}
         {typingUsers.length > 0 && (
