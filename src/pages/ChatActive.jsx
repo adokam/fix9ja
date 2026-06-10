@@ -142,6 +142,47 @@ const AppointmentBar = ({ scheduledAt, canEdit, onEdit }) => {
 // =============================================
 // QUOTE SEND MODAL (artisan only)
 // =============================================
+
+// =============================================
+// DISPUTE BANNER
+// Renders inline above the messages area when a job is disputed/resolved.
+// =============================================
+const DisputeBanner = ({ job, dispute }) => {
+  const resolved = job.status === JOB_STATUS.RESOLVED
+  return (
+    <div
+      className="px-4 py-3 border-b border-border"
+      style={{ background: resolved ? '#F0FDF4' : '#FEF2F2' }}
+    >
+      <div className="flex items-start gap-2">
+        <Scale
+          size={16}
+          className="flex-shrink-0 mt-0.5"
+          style={{ color: resolved ? '#2A5A27' : '#EF4444' }}
+        />
+        <div className="flex-1 min-w-0">
+          <p
+            className="text-xs font-bold leading-tight"
+            style={{ color: resolved ? '#2A5A27' : '#EF4444' }}
+          >
+            {resolved ? 'Dispute resolved' : 'Dispute under review'}
+          </p>
+          {dispute?.reason && (
+            <p className="text-xs text-ink-2 mt-1 leading-snug">
+              <span className="font-semibold">Reason:</span> {dispute.reason}
+            </p>
+          )}
+          <p className="text-2xs text-ink-3 mt-1 leading-snug">
+            {resolved
+              ? 'Support has resolved this dispute. Funds have been settled.'
+              : 'Funds are frozen. Support will reach out within 24 hours.'}
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 const QuoteSendModal = ({ open, onClose, onSend, loading }) => {
   const [amount, setAmount] = useState('')
   const [note,   setNote]   = useState('')
