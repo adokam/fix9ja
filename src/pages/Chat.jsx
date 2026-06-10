@@ -19,12 +19,15 @@ const Chat = () => {
   useEffect(() => {
     if (!currentUser) return
     const subscribeFn = isArtisan ? subscribeToArtisanJobs : subscribeToUserJobs
-    const unsub = subscribeFn(currentUser.uid, (data) => {
-      // Only show jobs that have an artisan assigned (actual chats)
-      const chats = data.filter((j) => j.artisanId)
-      setJobs(chats)
-      setLoading(false)
-    })
+    const unsub = subscribeFn(
+      currentUser.uid,
+      (data) => {
+        // Only show jobs that have an artisan assigned (actual chats)
+        setJobs(data.filter((j) => j.artisanId))
+        setLoading(false)
+      },
+      () => setLoading(false),
+    )
     return unsub
   }, [currentUser, isArtisan])
 

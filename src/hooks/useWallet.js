@@ -19,7 +19,15 @@ export const useWallet = () => {
   const totalEarned   = walletData?.totalEarned ?? 0
   const virtualAccount= userProfile?.virtualAccount || null
 
-  useEffect(() => { if(!currentUser) return; const unsub = subscribeToTransactions(currentUser.uid,(data)=>{ setTransactions(data); setTxLoading(false) }); return unsub }, [currentUser])
+  useEffect(() => {
+    if (!currentUser) return
+    const unsub = subscribeToTransactions(
+      currentUser.uid,
+      (data) => { setTransactions(data); setTxLoading(false) },
+      () => setTxLoading(false), // on error: drop skeleton, show empty state
+    )
+    return unsub
+  }, [currentUser])
 
   const submitKYC = useCallback(async ({identityType,identityNumber,dateOfBirth}) => {
     setKycLoading(true)

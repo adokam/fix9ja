@@ -218,10 +218,11 @@ const Bookings = () => {
 
   useEffect(() => {
     if (!currentUser) return
-    const unsub = subscribeToUserJobs(currentUser.uid, (data) => {
-      setJobs(data)
-      setJobsLoading(false)
-    })
+    const unsub = subscribeToUserJobs(
+      currentUser.uid,
+      (data) => { setJobs(data); setJobsLoading(false) },
+      () => setJobsLoading(false),
+    )
     return unsub
   }, [currentUser])
 
