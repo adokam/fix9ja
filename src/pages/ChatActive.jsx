@@ -12,8 +12,10 @@ import { useApp } from '../context/AppContext'
 import { useChat } from '../hooks/useChat'
 import { useJob } from '../hooks/useJob'
 import { subscribeToJob, scheduleAppointment } from '../firebase/db'
+import { subscribeToJobDispute } from '../firebase/db'
 import { formatNaira, formatDate, formatTime } from '../utils/format'
-import { JOB_STATUS, DISPUTE_REASONS } from '../utils/constants'
+import { JOB_STATUS, DISPUTE_REASONS, SUPPORT_WHATSAPP } from '../utils/constants'
+import { Scale, MessageCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 // =============================================
@@ -262,6 +264,7 @@ const ChatActive = () => {
   const provider = viewParams?.provider
 
   const [job,           setJob]           = useState(null)
+  const [dispute,       setDispute]       = useState(null)
   const [inputText,     setInputText]     = useState('')
   const [recordingMode, setRecordingMode] = useState(false)
   const [showQuote,     setShowQuote]     = useState(false)
@@ -288,6 +291,13 @@ const ChatActive = () => {
   useEffect(() => {
     if (!jobId) return
     const unsub = subscribeToJob(jobId, setJob)
+    return unsub
+  }, [jobId])
+
+  // Subscribe to the latest dispute for this job (if any).
+  useEffect(() => {
+    if (!jobId) return
+    const unsub = subscribeToJobDispute(jobId, setDispute, () => setDispute(null))
     return unsub
   }, [jobId])
 
