@@ -503,6 +503,12 @@ const ChatActive = () => {
             onEdit={() => setShowSchedule(true)}
           />
         )}
+
+        {/* Dispute banner — shows whenever the job is disputed or resolved.
+            Read-only: chat stays visible but the input is locked below. */}
+        {job && [JOB_STATUS.DISPUTED, JOB_STATUS.RESOLVED].includes(job.status) && (
+          <DisputeBanner job={job} dispute={dispute} />
+        )}
       </div>
 
       {/* Messages area */}
@@ -562,7 +568,22 @@ const ChatActive = () => {
         className="flex-shrink-0 bg-white border-t border-border"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        {recordingMode ? (
+        {job?.status === JOB_STATUS.DISPUTED ? (
+          <div className="px-4 py-3 flex items-center gap-2 text-ink-3 text-xs">
+            <Scale size={16} className="text-danger flex-shrink-0" />
+            <p className="flex-1">
+              Chat is locked while support reviews this dispute.
+            </p>
+            <a
+              href={`https://wa.me/${SUPPORT_WHATSAPP}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-bold text-brand flex items-center gap-1"
+            >
+              <MessageCircle size={14} /> Support
+            </a>
+          </div>
+        ) : recordingMode ? (
           <VoiceRecorder
             onSend={async (blob, dur) => {
               await sendVoice(blob, dur)
