@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { AlertTriangle, ClipboardList, CheckCircle2, Scale, Calendar } from 'lucide-react'
+import { AlertTriangle, ClipboardList, CheckCircle2, Scale, Calendar, MessageCircle } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import PageHeader from '../components/layout/PageHeader'
 import Modal from '../components/ui/Modal'
@@ -13,7 +13,7 @@ import { useJob } from '../hooks/useJob'
 import { useWallet } from '../hooks/useWallet'
 import { subscribeToUserJobs } from '../firebase/db'
 import { formatNaira, formatRelativeTime, formatDate, formatTime } from '../utils/format'
-import { JOB_STATUS, DISPUTE_REASONS } from '../utils/constants'
+import { JOB_STATUS, DISPUTE_REASONS, SUPPORT_WHATSAPP } from '../utils/constants'
 
 // =============================================
 // JOB CARD
@@ -23,6 +23,8 @@ const BookingCard = ({ job, onOpen, onPay, onConfirm, onDispute, walletBalance, 
   const canConfirm  = job.status === JOB_STATUS.JOB_DONE_REQUESTED
   const canDispute  = [JOB_STATUS.PAID, JOB_STATUS.IN_PROGRESS, JOB_STATUS.JOB_DONE_REQUESTED].includes(job.status)
   const isComplete  = job.status === JOB_STATUS.COMPLETED
+  const isDisputed  = job.status === JOB_STATUS.DISPUTED
+  const isResolved  = job.status === JOB_STATUS.RESOLVED
   const hasQuote    = job.quoteAmount > 0
   const canAfford   = walletBalance >= (job.quoteAmount || 0)
 
@@ -76,6 +78,51 @@ const BookingCard = ({ job, onOpen, onPay, onConfirm, onDispute, walletBalance, 
           </div>
         )
       })()}
+
+      {/* Dispute summary */}
+      {(isDisputed || isResolved) && (
+        <div
+          className="rounded-sm p-3 mb-3 flex items-start gap-2"
+          style={{
+            background: isResolved ? '#F0FDF4' : '#FEF2F2',
+            border:    `1px solid ${isResolved ? '#bbf7d0' : '#fecaca'}`,
+          }}
+        >
+          <Scale
+            size={16}
+            className="flex-shrink-0 mt-0.5"
+            style={{ color: isResolved ? '#2A5A27' : '#EF4444' }}
+          />
+          <div className="flex-1 min-w-0">
+            <p
+              className="text-xs font-bold leading-tight"
+              style={{ color: isResolved ? '#2A5A27' : '#EF4444' }}
+            >
+              {isResolved ? 'Dispute resolved' : 'Dispute under review'}
+            </p>
+            {job.disputeReason && (
+              <p className="text-xs text-ink-2 mt-1 leading-snug">
+                <span className="font-semibold">Reason:</span> {job.disputeReason}
+              </p>
+            )}
+            <p className="text-2xs text-ink-3 mt-1 leading-snug">
+              {isResolved
+                ? 'Funds have been settled by support.'
+                : 'Funds are frozen. Support replies within 24 hours.'}
+            </p>
+            {!isResolved && (
+              <a
+                href={`https://wa.me/${SUPPORT_WHATSAPP}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-2xs font-bold text-brand mt-2"
+              >
+                <MessageCircle size={12} /> Contact support
+              </a>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Insufficient balance warning */}
       {canPay && !canAfford && (
