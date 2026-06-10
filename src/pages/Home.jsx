@@ -84,14 +84,16 @@ const Home = () => {
 
   // Active bookings = jobs in progress
   const activeJobs  = jobs.filter((j) => ACTIVE_STATUSES.includes(j.status))
-  const recentChats = jobs.slice(0, 3)
+  // Recent chats: only jobs that actually have an artisan assigned
+  const recentChats = jobs.filter((j) => j.artisanId).slice(0, 3)
 
   useEffect(() => {
     if (!currentUser) return
-    const unsub = subscribeToUserJobs(currentUser.uid, (data) => {
-      setJobs(data)
-      setJobsLoading(false)
-    })
+    const unsub = subscribeToUserJobs(
+      currentUser.uid,
+      (data) => { setJobs(data); setJobsLoading(false) },
+      () => { setJobsLoading(false) }, // on error: drop skeleton, show empty state
+    )
     return unsub
   }, [currentUser])
 

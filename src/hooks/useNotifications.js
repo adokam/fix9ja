@@ -9,10 +9,14 @@ export const useNotifications = () => {
 
   useEffect(() => {
     if (!currentUser) return
-    const unsub = subscribeToNotifications(currentUser.uid, (notifs) => {
-      setNotifications(notifs)
-      setUnreadCount(notifs.filter((n) => !n.read).length)
-    })
+    const unsub = subscribeToNotifications(
+      currentUser.uid,
+      (notifs) => {
+        setNotifications(notifs)
+        setUnreadCount(notifs.filter((n) => !n.read).length)
+      },
+      () => {}, // swallow listener errors silently here; UI degrades gracefully
+    )
     return unsub
   }, [currentUser])
 

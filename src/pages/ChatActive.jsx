@@ -12,8 +12,10 @@ import { useApp } from '../context/AppContext'
 import { useChat } from '../hooks/useChat'
 import { useJob } from '../hooks/useJob'
 import { subscribeToJob, scheduleAppointment } from '../firebase/db'
+import { subscribeToJobDispute } from '../firebase/db'
 import { formatNaira, formatDate, formatTime } from '../utils/format'
-import { JOB_STATUS, DISPUTE_REASONS } from '../utils/constants'
+import { JOB_STATUS, DISPUTE_REASONS, SUPPORT_WHATSAPP } from '../utils/constants'
+import { Scale, MessageCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 // =============================================
@@ -140,6 +142,47 @@ const AppointmentBar = ({ scheduledAt, canEdit, onEdit }) => {
 // =============================================
 // QUOTE SEND MODAL (artisan only)
 // =============================================
+
+// =============================================
+// DISPUTE BANNER
+// Renders inline above the messages area when a job is disputed/resolved.
+// =============================================
+const DisputeBanner = ({ job, dispute }) => {
+  const resolved = job.status === JOB_STATUS.RESOLVED
+  return (
+    <div
+      className="px-4 py-3 border-b border-border"
+      style={{ background: resolved ? '#F0FDF4' : '#FEF2F2' }}
+    >
+      <div className="flex items-start gap-2">
+        <Scale
+          size={16}
+          className="flex-shrink-0 mt-0.5"
+          style={{ color: resolved ? '#2A5A27' : '#EF4444' }}
+        />
+        <div className="flex-1 min-w-0">
+          <p
+            className="text-xs font-bold leading-tight"
+            style={{ color: resolved ? '#2A5A27' : '#EF4444' }}
+          >
+            {resolved ? 'Dispute resolved' : 'Dispute under review'}
+          </p>
+          {dispute?.reason && (
+            <p className="text-xs text-ink-2 mt-1 leading-snug">
+              <span className="font-semibold">Reason:</span> {dispute.reason}
+            </p>
+          )}
+          <p className="text-2xs text-ink-3 mt-1 leading-snug">
+            {resolved
+              ? 'Support has resolved this dispute. Funds have been settled.'
+              : 'Funds are frozen. Support will reach out within 24 hours.'}
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 const QuoteSendModal = ({ open, onClose, onSend, loading }) => {
   const [amount, setAmount] = useState('')
   const [note,   setNote]   = useState('')
@@ -262,6 +305,7 @@ const ChatActive = () => {
   const provider = viewParams?.provider
 
   const [job,           setJob]           = useState(null)
+  const [dispute,       setDispute]       = useState(null)
   const [inputText,     setInputText]     = useState('')
   const [recordingMode, setRecordingMode] = useState(false)
   const [showQuote,     setShowQuote]     = useState(false)
@@ -288,6 +332,13 @@ const ChatActive = () => {
   useEffect(() => {
     if (!jobId) return
     const unsub = subscribeToJob(jobId, setJob)
+    return unsub
+  }, [jobId])
+
+  // Subscribe to the latest dispute for this job (if any).
+  useEffect(() => {
+    if (!jobId) return
+    const unsub = subscribeToJobDispute(jobId, setDispute, () => setDispute(null))
     return unsub
   }, [jobId])
 
@@ -493,6 +544,12 @@ const ChatActive = () => {
             onEdit={() => setShowSchedule(true)}
           />
         )}
+
+        {/* Dispute banner — shows whenever the job is disputed or resolved.
+            Read-only: chat stays visible but the input is locked below. */}
+        {job && [JOB_STATUS.DISPUTED, JOB_STATUS.RESOLVED].includes(job.status) && (
+          <DisputeBanner job={job} dispute={dispute} />
+        )}
       </div>
 
       {/* Messages area */}
@@ -552,7 +609,22 @@ const ChatActive = () => {
         className="flex-shrink-0 bg-white border-t border-border"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        {recordingMode ? (
+        {job?.status === JOB_STATUS.DISPUTED ? (
+          <div className="px-4 py-3 flex items-center gap-2 text-ink-3 text-xs">
+            <Scale size={16} className="text-danger flex-shrink-0" />
+            <p className="flex-1">
+              Chat is locked while support reviews this dispute.
+            </p>
+            <a
+              href={`https://wa.me/${SUPPORT_WHATSAPP}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-bold text-brand flex items-center gap-1"
+            >
+              <MessageCircle size={14} /> Support
+            </a>
+          </div>
+        ) : recordingMode ? (
           <VoiceRecorder
             onSend={async (blob, dur) => {
               await sendVoice(blob, dur)

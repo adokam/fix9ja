@@ -331,18 +331,15 @@ const Wallet = () => {
     <AppShell>
       <PageHeader title="Wallet" dark noBorder />
 
-      <div className="px-content flex flex-col gap-5 pb-6">
-
-        {/* Balance card */}
-        <div
-          className="rounded-md p-5 text-white -mx-content"
-          style={{
-            background:    'linear-gradient(135deg, #0A192F 0%, #1a3a5c 100%)',
-            marginLeft:    '-16px', marginRight:   '-16px',
-            paddingLeft:   '24px',  paddingRight:  '24px',
-            paddingTop:    '24px',  paddingBottom: '28px',
-          }}
-        >
+      {/* Balance section — flush with the dark header, full width, no rounded
+          corners so no surface color peeks through at the edges. */}
+      <div
+        className="text-white w-full"
+        style={{
+          background:    'linear-gradient(180deg, #0A192F 0%, #1a3a5c 100%)',
+          padding:       '20px 20px 28px',
+        }}
+      >
           <div className="flex items-center justify-between mb-1">
             <p className="text-xs font-semibold text-white/50 uppercase tracking-wider">Total Balance</p>
             <button onClick={() => setEyeOpen((e) => !e)} className="text-white/50 hover:text-white/80 transition-colors">
@@ -390,7 +387,9 @@ const Wallet = () => {
               </button>
             )}
           </div>
-        </div>
+      </div>
+
+      <div className="px-content flex flex-col gap-5 pb-6 pt-5">
 
         {/* Transaction history */}
         <section>
