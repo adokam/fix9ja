@@ -39,7 +39,13 @@ export const AppProvider = ({ children }) => {
 
   const goView = useCallback((viewName, params = {}) => {
     const top = historyStack.current[historyStack.current.length - 1]
-    if (!top || top.view !== viewName) {
+    // Root views (home, landing, etc.) become the new base of the stack.
+    // This guarantees pressing back at a root triggers the "exit" prompt
+    // instead of popping back into the splash / previous root.
+    if (ROOT_VIEWS.has(viewName)) {
+      historyStack.current = [{ view: viewName, params }]
+      try { window.history.replaceState({ idx: 0 }, '') } catch {}
+    } else if (!top || top.view !== viewName) {
       historyStack.current.push({ view: viewName, params })
       try { window.history.pushState({ idx: historyStack.current.length - 1 }, '') } catch {}
     } else {
