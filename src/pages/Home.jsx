@@ -224,7 +224,7 @@ const Home = () => {
         {/* Find Artisan CTA */}
         <button
           onClick={() => goView(VIEWS.SERVICES)}
-          className="btn-navy w-full py-4 text-base"
+          className="btn-primary w-full py-4 text-base"
         >
           Find an Artisan
         </button>
