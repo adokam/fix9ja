@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from 'firebase/app'
-import { getAuth } from 'firebase/auth'
+import { getAuth, setPersistence, browserLocalPersistence } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 import { getDatabase } from 'firebase/database'
 import { getStorage } from 'firebase/storage'
@@ -32,5 +32,11 @@ const auth    = getAuth(app)
 const db      = getFirestore(app)
 const rtdb    = getDatabase(app)
 const storage = getStorage(app)
+
+// Persist the auth session across browser restarts / tab minimisation.
+// Without this an in-app reload can drop the user back to the login screen.
+setPersistence(auth, browserLocalPersistence).catch((err) => {
+  console.warn('[firebase] could not set local persistence', err)
+})
 
 export { app, auth, db, rtdb, storage }
