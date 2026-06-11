@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
 import toast from 'react-hot-toast'
 import { useAuth } from './AuthContext'
 import { updateUser } from '../firebase/db'
@@ -14,6 +14,10 @@ export const VIEWS = {
 
 export const MODES = { HOMEOWNER:'homeowner', ARTISAN:'artisan' }
 
+// Views considered "root" — pressing back at one of these prompts the
+// user to press back again to exit the app instead of leaving immediately.
+const ROOT_VIEWS = new Set(['home','artisan_home','landing','splash'])
+
 export const AppProvider = ({ children }) => {
   const { currentUser, userProfile } = useAuth()
 
@@ -23,9 +27,54 @@ export const AppProvider = ({ children }) => {
   const [unreadNotifCount, setUnreadNotifCount] = useState(0)
   const [unreadChatCount,  setUnreadChatCount]  = useState(0)
 
-  const goView = useCallback((viewName, params={}) => {
+  // In-memory navigation stack so the browser/system back button walks
+  // back through previously-visited views instead of leaving the app.
+  const historyStack = useRef([{ view: VIEWS.SPLASH, params: {} }])
+  const exitPromptRef = useRef(false)
+  const suppressPushRef = useRef(false)
+
+  const applyView = (viewName, params) => {
     setViewParams(params); setCurrentView(viewName)
-    window.scrollTo({ top:0, behavior:'instant' })
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+
+  const goView = useCallback((viewName, params = {}) => {
+    const top = historyStack.current[historyStack.current.length - 1]
+    if (!top || top.view !== viewName) {
+      historyStack.current.push({ view: viewName, params })
+      try { window.history.pushState({ idx: historyStack.current.length - 1 }, '') } catch {}
+    } else {
+      historyStack.current[historyStack.current.length - 1] = { view: viewName, params }
+    }
+    exitPromptRef.current = false
+    applyView(viewName, params)
+  }, [])
+
+  // Seed one history entry so the first back press has something to pop.
+  useEffect(() => {
+    try { window.history.replaceState({ idx: 0 }, '') } catch {}
+    const onPop = () => {
+      const stack = historyStack.current
+      if (stack.length > 1) {
+        stack.pop()
+        const prev = stack[stack.length - 1]
+        applyView(prev.view, prev.params)
+        return
+      }
+      // At a root view — require a second back press to exit.
+      const top = stack[0]
+      if (top && ROOT_VIEWS.has(top.view)) {
+        if (!exitPromptRef.current) {
+          exitPromptRef.current = true
+          toast('Press back again to exit', { duration: 2000 })
+          try { window.history.pushState({ idx: 0 }, '') } catch {}
+          setTimeout(() => { exitPromptRef.current = false }, 2000)
+        }
+      }
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Hydrate the local mode from the persisted profile whenever it changes
