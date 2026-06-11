@@ -31,7 +31,6 @@ export const AppProvider = ({ children }) => {
   // back through previously-visited views instead of leaving the app.
   const historyStack = useRef([{ view: VIEWS.SPLASH, params: {} }])
   const exitPromptRef = useRef(false)
-  const suppressPushRef = useRef(false)
 
   const applyView = (viewName, params) => {
     setViewParams(params); setCurrentView(viewName)
