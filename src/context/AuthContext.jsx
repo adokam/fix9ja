@@ -4,6 +4,7 @@ import { subscribeToUser, subscribeToWallet } from '../firebase/db'
 
 const AuthContext = createContext(null)
 const INACTIVITY_MS = 20 * 60 * 1000
+const LAST_ACTIVITY_KEY = 'fix9ja:lastActivity'
 
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(undefined)
@@ -15,21 +16,45 @@ export const AuthProvider = ({ children }) => {
   const profileUnsub   = useRef(null)
   const walletUnsub    = useRef(null)
 
-  const resetTimer = () => {
+  const markActivity = () => {
+    try { localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now())) } catch {}
     if (activityTimer.current) clearTimeout(activityTimer.current)
-    activityTimer.current = setTimeout(() => logoutUser(), INACTIVITY_MS)
+    activityTimer.current = setTimeout(() => {
+      logoutUser()
+      try { localStorage.removeItem(LAST_ACTIVITY_KEY) } catch {}
+    }, INACTIVITY_MS)
+  }
+
+  const checkInactivity = () => {
+    try {
+      const last = parseInt(localStorage.getItem(LAST_ACTIVITY_KEY) || '0', 10)
+      if (last && Date.now() - last > INACTIVITY_MS) {
+        logoutUser()
+        localStorage.removeItem(LAST_ACTIVITY_KEY)
+        return true
+      }
+    } catch {}
+    return false
+  }
+
+  const handleVisibility = () => {
+    if (document.visibilityState === 'visible') {
+      if (!checkInactivity()) markActivity()
+    }
   }
 
   const startTracking = () => {
     const events = ['click','keydown','touchstart','scroll']
-    events.forEach((e) => window.addEventListener(e, resetTimer, { passive: true }))
-    resetTimer()
+    events.forEach((e) => window.addEventListener(e, markActivity, { passive: true }))
+    document.addEventListener('visibilitychange', handleVisibility)
+    if (!checkInactivity()) markActivity()
   }
 
   const stopTracking = () => {
     if (activityTimer.current) clearTimeout(activityTimer.current)
     const events = ['click','keydown','touchstart','scroll']
-    events.forEach((e) => window.removeEventListener(e, resetTimer))
+    events.forEach((e) => window.removeEventListener(e, markActivity))
+    document.removeEventListener('visibilitychange', handleVisibility)
   }
 
   useEffect(() => {
