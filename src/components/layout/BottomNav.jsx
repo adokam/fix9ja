@@ -123,11 +123,11 @@ const BottomNav = () => {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-border lg:hidden"
+      className="fixed bottom-0 left-0 right-0 z-30 bg-navy lg:hidden"
       style={{
         height:           64,
         paddingBottom:    'env(safe-area-inset-bottom)',
-        boxShadow:        '0 -4px 12px rgba(0,0,0,0.06)',
+        boxShadow:        '0 -4px 12px rgba(0,0,0,0.18)',
       }}
     >
       <div className="flex items-stretch h-full max-w-[480px] mx-auto">
@@ -138,7 +138,7 @@ const BottomNav = () => {
               key={tab.label}
               onClick={() => goView(tab.view)}
               className="flex-1 flex flex-col items-center justify-center gap-0.5 relative transition-colors"
-              style={{ color: active ? '#2A5A27' : '#9CA3AF' }}
+              style={{ color: active ? '#FFFFFF' : 'rgba(255,255,255,0.55)' }}
             >
               {/* Icon */}
               <div className="relative">
@@ -167,7 +167,7 @@ const BottomNav = () => {
               {active && (
                 <span
                   className="absolute top-0 left-1/2 -translate-x-1/2 rounded-full"
-                  style={{ width: 20, height: 2, background: '#2A5A27' }}
+                  style={{ width: 20, height: 2, background: '#4CAF50' }}
                 />
               )}
             </button>
