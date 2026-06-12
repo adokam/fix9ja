@@ -10,6 +10,8 @@ export const VIEWS = {
   SERVICES:'services', ARTISAN_PROFILE:'artisan_profile', CHAT:'chat', CHAT_ACTIVE:'chat_active',
   WALLET:'wallet', BILLS:'bills', ACCOUNT:'account', NOTIFICATIONS:'notifications',
   BOOKINGS:'bookings', ARTISAN_JOBS:'artisan_jobs', REFERRAL:'referral', KYC:'kyc',
+  // Legal / info pages — reachable from Account screen and Landing footer.
+  TERMS:'terms', PRIVACY:'privacy', HOW_IT_WORKS:'how_it_works', ABOUT:'about', CONTACT:'contact',
 }
 
 export const MODES = { HOMEOWNER:'homeowner', ARTISAN:'artisan' }
