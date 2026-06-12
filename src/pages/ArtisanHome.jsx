@@ -163,11 +163,14 @@ const ArtisanHome = () => {
 
   useEffect(() => {
     if (!currentUser) return
-    // Subscribe to jobs in the artisan's skill/state area
-    const unsub = subscribeToArtisanJobs(currentUser.uid, (data) => {
-      setJobs(data)
-      setJobsLoading(false)
-    })
+    // Subscribe to jobs in the artisan's skill/state area.
+    // An error handler is required — without it a missing Firestore
+    // composite index would leave the UI stuck on the skeleton forever.
+    const unsub = subscribeToArtisanJobs(
+      currentUser.uid,
+      (data) => { setJobs(data); setJobsLoading(false) },
+      ()      => { setJobsLoading(false) },
+    )
     return unsub
   }, [currentUser])
 
