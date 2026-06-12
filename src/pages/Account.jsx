@@ -1,14 +1,14 @@
 import React, { useState } from 'react'
 import AppShell from '../components/layout/AppShell'
 import PageHeader from '../components/layout/PageHeader'
-import Avatar from '../components/ui/Avatar'
+import AvatarUpload from '../components/features/AvatarUpload'
 import Modal from '../components/ui/Modal'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { logoutUser } from '../firebase/auth'
 import { formatDate } from '../utils/format'
 import toast from 'react-hot-toast'
-import { ChevronRight, BadgeCheck, Wallet, Gift, Bell, Wrench, Home as HomeIcon, Phone, FileText, Lock, LogOut } from 'lucide-react'
+import { ChevronRight, BadgeCheck, Wallet, Gift, Bell, Wrench, Home as HomeIcon, Phone, FileText, Lock, LogOut, Info, BookOpen, Mail } from 'lucide-react'
 
 const IconChevron = () => <ChevronRight size={16} />
 
@@ -47,7 +47,10 @@ const Account = () => {
       <div className="pb-6">
         {/* Profile header */}
         <div className="flex flex-col items-center text-center py-6 px-content border-b border-border">
-          <Avatar name={userProfile?.fullName} size="xl" className="mb-3" />
+          {/* Tap the camera badge to change profile photo */}
+          <div className="mb-3">
+            <AvatarUpload size="xl" />
+          </div>
           <h2 className="text-lg font-bold text-ink">{userProfile?.fullName || 'User'}</h2>
           <p className="text-sm text-ink-3 mt-0.5">{userProfile?.email}</p>
           <p className="text-xs text-ink-4 mt-1">{userProfile?.phone} {userProfile?.state ? '· '+userProfile.state : ''}</p>
@@ -68,9 +71,12 @@ const Account = () => {
             ? <MenuItem icon={Wrench} label="Switch to Artisan Mode" sublabel="Receive job requests and earn" onClick={() => switchMode(MODES.ARTISAN)} />
             : <MenuItem icon={HomeIcon} label="Switch to Homeowner Mode" sublabel="Book services and pay bills" onClick={() => switchMode(MODES.HOMEOWNER)} />
           }
-          <MenuItem icon={Phone} label="Contact Support" sublabel={"WhatsApp: +"+import.meta.env.VITE_SUPPORT_WHATSAPP} onClick={() => window.open('https://wa.me/'+import.meta.env.VITE_SUPPORT_WHATSAPP)} />
-          <MenuItem icon={FileText} label="Terms of Service" onClick={() => window.open('https://fix9ja.vercel.app/terms')} />
-          <MenuItem icon={Lock} label="Privacy Policy"   onClick={() => window.open('https://fix9ja.vercel.app/privacy')} />
+          <MenuItem icon={Phone}    label="Contact Support" sublabel={"WhatsApp: +"+import.meta.env.VITE_SUPPORT_WHATSAPP} onClick={() => window.open('https://wa.me/'+import.meta.env.VITE_SUPPORT_WHATSAPP)} />
+          <MenuItem icon={BookOpen} label="How Fix9ja Works"  onClick={() => goView(VIEWS.HOW_IT_WORKS)} />
+          <MenuItem icon={Info}     label="About Fix9ja"      onClick={() => goView(VIEWS.ABOUT)} />
+          <MenuItem icon={Mail}     label="Contact Us"        onClick={() => goView(VIEWS.CONTACT)} />
+          <MenuItem icon={FileText} label="Terms of Service"  onClick={() => goView(VIEWS.TERMS)} />
+          <MenuItem icon={Lock}     label="Privacy Policy"    onClick={() => goView(VIEWS.PRIVACY)} />
           <MenuItem icon={LogOut} label="Sign Out" onClick={() => setShowLogout(true)} danger />
         </div>
 
