@@ -318,14 +318,28 @@ const Landing = () => {
             </div>
             <div>
               <p className="text-xs font-bold text-white/70 uppercase tracking-widest mb-3">Platform</p>
-              {['Find Artisan', 'Register as Artisan', 'Pay Bills', 'How it Works'].map((l) => (
-                <p key={l} className="text-sm text-white/50 mb-2 hover:text-white/80 cursor-pointer transition-colors">{l}</p>
+              {[
+                { label: 'Find Artisan',         onClick: () => goView(VIEWS.AUTH, { tab: 'signup' }) },
+                { label: 'Register as Artisan', onClick: () => goView(VIEWS.AUTH, { tab: 'signup' }) },
+                { label: 'Pay Bills',           onClick: () => goView(VIEWS.AUTH, { tab: 'signin' }) },
+                { label: 'How it Works',        onClick: () => goView(VIEWS.HOW_IT_WORKS) },
+              ].map((l) => (
+                <button key={l.label} onClick={l.onClick} className="block text-left text-sm text-white/50 mb-2 hover:text-white/80 transition-colors">
+                  {l.label}
+                </button>
               ))}
             </div>
             <div>
               <p className="text-xs font-bold text-white/70 uppercase tracking-widest mb-3">Company</p>
-              {['About Us', 'Contact', 'Privacy Policy', 'Terms of Service'].map((l) => (
-                <p key={l} className="text-sm text-white/50 mb-2 hover:text-white/80 cursor-pointer transition-colors">{l}</p>
+              {[
+                { label: 'About Us',          onClick: () => goView(VIEWS.ABOUT) },
+                { label: 'Contact',           onClick: () => goView(VIEWS.CONTACT) },
+                { label: 'Privacy Policy',    onClick: () => goView(VIEWS.PRIVACY) },
+                { label: 'Terms of Service',  onClick: () => goView(VIEWS.TERMS) },
+              ].map((l) => (
+                <button key={l.label} onClick={l.onClick} className="block text-left text-sm text-white/50 mb-2 hover:text-white/80 transition-colors">
+                  {l.label}
+                </button>
               ))}
             </div>
             <div>
