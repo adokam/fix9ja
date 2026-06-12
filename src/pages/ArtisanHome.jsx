@@ -215,6 +215,7 @@ const ArtisanHome = () => {
         <div className="flex items-start justify-between mb-5">
           <div className="flex items-center gap-3">
             <Avatar
+              src={userProfile?.photoURL}
               name={userProfile?.fullName}
               size="lg"
               ring

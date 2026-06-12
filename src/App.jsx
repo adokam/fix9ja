@@ -21,6 +21,13 @@ import ArtisanJobs    from './pages/ArtisanJobs'
 import Referral       from './pages/Referral'
 import KYC            from './pages/KYC'
 
+// Legal / info pages — reachable from Account screen and Landing footer.
+import Terms        from './pages/legal/Terms'
+import Privacy      from './pages/legal/Privacy'
+import HowItWorks   from './pages/legal/HowItWorks'
+import About        from './pages/legal/About'
+import Contact      from './pages/legal/Contact'
+
 const ViewRouter = () => {
   const { currentView, VIEWS: V } = useApp()
   const views = {
@@ -41,6 +48,11 @@ const ViewRouter = () => {
     [V.ARTISAN_JOBS]:    <ArtisanJobs />,
     [V.REFERRAL]:        <Referral />,
     [V.KYC]:             <KYC />,
+    [V.TERMS]:           <Terms />,
+    [V.PRIVACY]:         <Privacy />,
+    [V.HOW_IT_WORKS]:    <HowItWorks />,
+    [V.ABOUT]:           <About />,
+    [V.CONTACT]:         <Contact />,
   }
   return views[currentView] || <Splash />
 }
