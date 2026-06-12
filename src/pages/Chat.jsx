@@ -61,10 +61,6 @@ const Chat = () => {
               ? 'Accept a job request to start chatting with homeowners.'
               : 'Book a service to start chatting with artisans.'
             }
-            action={{
-              label:   isArtisan ? 'View Job Requests' : 'Find an Artisan',
-              onClick: () => goView(isArtisan ? VIEWS.ARTISAN_JOBS : VIEWS.SERVICES),
-            }}
           />
         ) : (
           <div className="divide-y divide-border">
