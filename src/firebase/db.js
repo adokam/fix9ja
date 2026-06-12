@@ -60,6 +60,15 @@ export const createReferral = (data) => addDoc(collection(db,'referrals'), {...d
 export const findUserByReferralCode = async (code) => { const q = query(collection(db,'users'),where('referralCode','==',code.toUpperCase()),limit(1)); const s = await getDocs(q); if(s.empty) return null; return {id:s.docs[0].id,...s.docs[0].data()} }
 export const createDispute = (data) => addDoc(collection(db,'disputes'), {...data, status:'open', createdAt:serverTimestamp()})
 
+/**
+ * Persist a Contact form submission so the admin team can review it.
+ * The collection rule must allow create from any client (or anon) — see
+ * firestore.rules. We deliberately don't require the user to be signed in,
+ * because the Contact page is reachable from the public Landing footer.
+ */
+export const createContactMessage = (data) =>
+  addDoc(collection(db,'contact_messages'), { ...data, status:'new', createdAt: serverTimestamp() })
+
 // Fetch the most recent dispute for a job (one job can have at most one open dispute).
 export const subscribeToJobDispute = (jobId, cb, onError) => {
   const q = query(collection(db,'disputes'), where('jobId','==',jobId), orderBy('createdAt','desc'), limit(1))
