@@ -399,13 +399,33 @@ const Wallet = () => {
               {[1,2,3,4].map((i) => <TransactionSkeleton key={i} />)}
             </div>
           ) : transactions.length === 0 ? (
-            <EmptyState
-              icon={<Inbox size={28} strokeWidth={1.6} />}
-              title="No transactions yet"
-              message="Fund your wallet using your personal account number to get started."
-              action={{ label: 'Fund Wallet', onClick: () => setShowFund(true) }}
-              compact
-            />
+            <>
+              <EmptyState
+                icon={<Inbox size={28} strokeWidth={1.6} />}
+                title="No transactions yet"
+                message={isArtisan
+                  ? 'Fund your wallet or withdraw your earnings to get started.'
+                  : 'Fund your wallet using your personal account number to get started.'
+                }
+                compact
+              />
+              <div className="flex gap-2 px-2 -mt-3">
+                <button
+                  onClick={() => setShowFund(true)}
+                  className="flex-1 btn-primary py-2.5 text-sm"
+                >
+                  Fund Wallet
+                </button>
+                {isArtisan && (
+                  <button
+                    onClick={() => setShowWithdraw(true)}
+                    className="flex-1 btn-outline py-2.5 text-sm"
+                  >
+                    Withdraw
+                  </button>
+                )}
+              </div>
+            </>
           ) : (
             <div className="card divide-y divide-border overflow-hidden">
               {transactions.map((tx) => (

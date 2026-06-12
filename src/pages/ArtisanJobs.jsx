@@ -208,10 +208,13 @@ const ArtisanJobs = () => {
 
   useEffect(() => {
     if (!currentUser) return
-    const unsub = subscribeToArtisanJobs(currentUser.uid, (data) => {
-      setJobs(data)
-      setJobsLoading(false)
-    })
+    // Error handler is required — without it a missing Firestore index
+    // would leave the skeleton spinning forever.
+    const unsub = subscribeToArtisanJobs(
+      currentUser.uid,
+      (data) => { setJobs(data); setJobsLoading(false) },
+      ()      => { setJobsLoading(false) },
+    )
     return unsub
   }, [currentUser])
 
