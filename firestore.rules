@@ -59,5 +59,15 @@ service cloud.firestore {
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
+    // Contact form submissions from the public landing page. Anyone may
+    // create a message; only admins may read or modify them.
+    match /contact_messages/{msgId} {
+      allow create: if request.resource.data.keys().hasOnly(['fullName','email','subject','message','status','createdAt'])
+                     && request.resource.data.fullName is string && request.resource.data.fullName.size() <= 100
+                     && request.resource.data.email    is string && request.resource.data.email.size()    <= 255
+                     && request.resource.data.subject  is string && request.resource.data.subject.size()  <= 150
+                     && request.resource.data.message  is string && request.resource.data.message.size()  <= 1500;
+      allow read, update, delete: if isAdmin();
+    }
   }
 }
