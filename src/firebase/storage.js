@@ -24,8 +24,15 @@ export const uploadAvatar = (uid, blob, onProgress) => new Promise((resolve, rej
   const form = new FormData()
   form.append('file', blob)
   form.append('upload_preset', CLOUDINARY_UPLOAD_PRESET)
-  // Group avatars per user; helps moderation / cleanup later.
-  form.append('folder', `avatars/${uid}`)
+
+  // Debug: confirm upload_preset is actually attached to the request body.
+  // (Some unsigned presets reject extra params like `folder`, so we keep the
+  //  payload minimal: just file + upload_preset.)
+  if (typeof console !== 'undefined') {
+    for (const [k, v] of form.entries()) {
+      console.log('[uploadAvatar] FormData', k, v instanceof Blob ? `<Blob ${v.size}b ${v.type}>` : v)
+    }
+  }
 
   const xhr = new XMLHttpRequest()
   xhr.open('POST', url)
@@ -41,6 +48,7 @@ export const uploadAvatar = (uid, blob, onProgress) => new Promise((resolve, rej
       if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) {
         resolve(data.secure_url)
       } else {
+        console.error('[uploadAvatar] Cloudinary error', xhr.status, data)
         reject(new Error(data?.error?.message || 'Cloudinary upload failed'))
       }
     } catch (err) {
