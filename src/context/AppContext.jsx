@@ -133,6 +133,15 @@ export const AppProvider = ({ children }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userProfile?.activeMode, userProfile?.preferredMode])
 
+  // On a fresh browser refresh, keep the user on their last in-app page
+  // instead of letting Splash route them back to a dashboard.
+  useEffect(() => {
+    if (authLoading) return
+    if (!currentUser && ![VIEWS.SPLASH, VIEWS.LANDING, VIEWS.AUTH, VIEWS.TERMS, VIEWS.PRIVACY, VIEWS.HOW_IT_WORKS, VIEWS.ABOUT, VIEWS.CONTACT].includes(currentView)) {
+      goView(VIEWS.LANDING)
+    }
+  }, [authLoading, currentUser, currentView, goView])
+
   // Switch role mode. Updates local state immediately, persists to Firestore
   // in the background, and navigates to the relevant home screen. If the
   // Firestore write fails the local UI still works for this session.
