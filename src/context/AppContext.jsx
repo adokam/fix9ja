@@ -39,7 +39,9 @@ const getInitialMode = () => {
   if (!isBrowser) return MODES.HOMEOWNER
   try {
     const saved = localStorage.getItem(MODE_STORAGE_KEY)
-    return saved === MODES.ARTISAN ? MODES.ARTISAN : MODES.HOMEOWNER
+    if (saved === MODES.ARTISAN || saved === MODES.HOMEOWNER) return saved
+    const savedView = getInitialNavigation().view
+    return [VIEWS.ARTISAN_HOME, VIEWS.ARTISAN_JOBS].includes(savedView) ? MODES.ARTISAN : MODES.HOMEOWNER
   } catch {}
   return MODES.HOMEOWNER
 }
@@ -123,12 +125,13 @@ export const AppProvider = ({ children }) => {
   // Hydrate the local mode from the persisted profile whenever it changes
   // (e.g. login, fresh page load, profile-doc update from another device).
   useEffect(() => {
-    if (userProfile?.activeMode && userProfile.activeMode !== currentMode) {
-      setCurrentMode(userProfile.activeMode)
-      persistMode(userProfile.activeMode)
+    const profileMode = userProfile?.activeMode || userProfile?.preferredMode
+    if (profileMode && profileMode !== currentMode) {
+      setCurrentMode(profileMode)
+      persistMode(profileMode)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userProfile?.activeMode])
+  }, [userProfile?.activeMode, userProfile?.preferredMode])
 
   // Switch role mode. Updates local state immediately, persists to Firestore
   // in the background, and navigates to the relevant home screen. If the
