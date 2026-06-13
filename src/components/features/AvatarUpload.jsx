@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react'
 import { Camera, Loader2 } from 'lucide-react'
 import Avatar from '../ui/Avatar'
-import { uploadAvatar } from '../../firebase/storage'
+import { uploadAvatar } from '../../firebase/cloudinary'
 import { updateUser } from '../../firebase/db'
 import { useAuth } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
