@@ -8,7 +8,7 @@ import { useApp } from '../context/AppContext'
 import { logoutUser } from '../firebase/auth'
 import { formatDate } from '../utils/format'
 import toast from 'react-hot-toast'
-import { ChevronRight, BadgeCheck, Wallet, Gift, Bell, Wrench, Home as HomeIcon, Phone, FileText, Lock, LogOut, Info, BookOpen, Mail } from 'lucide-react'
+import { ChevronRight, BadgeCheck, Wallet, Gift, Bell, Wrench, Home as HomeIcon, FileText, Lock, LogOut, Info, BookOpen, Mail } from 'lucide-react'
 
 const IconChevron = () => <ChevronRight size={16} />
 
@@ -71,7 +71,6 @@ const Account = () => {
             ? <MenuItem icon={Wrench} label="Switch to Artisan Mode" sublabel="Receive job requests and earn" onClick={() => switchMode(MODES.ARTISAN)} />
             : <MenuItem icon={HomeIcon} label="Switch to Homeowner Mode" sublabel="Book services and pay bills" onClick={() => switchMode(MODES.HOMEOWNER)} />
           }
-          <MenuItem icon={Phone}    label="Contact Support" sublabel={"WhatsApp: +"+import.meta.env.VITE_SUPPORT_WHATSAPP} onClick={() => window.open('https://wa.me/'+import.meta.env.VITE_SUPPORT_WHATSAPP)} />
           <MenuItem icon={BookOpen} label="How Fix9ja Works"  onClick={() => goView(VIEWS.HOW_IT_WORKS)} />
           <MenuItem icon={Info}     label="About Fix9ja"      onClick={() => goView(VIEWS.ABOUT)} />
           <MenuItem icon={Mail}     label="Contact Us"        onClick={() => goView(VIEWS.CONTACT)} />

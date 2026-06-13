@@ -7,9 +7,45 @@ export const uploadVoiceNote = (jobId, blob, onProgress) => new Promise((resolve
   task.on('state_changed', (s) => { if(onProgress) onProgress(Math.round((s.bytesTransferred/s.totalBytes)*100)) }, reject, async () => resolve(await getDownloadURL(task.snapshot.ref)))
 })
 
+/**
+ * Upload an avatar image to Cloudinary using an unsigned upload preset.
+ * Firebase Storage is intentionally NOT used here because the project does
+ * not have an active Storage bucket. Returns the resulting `secure_url`,
+ * which callers persist as `photoURL` on the user's Firestore document.
+ *
+ * `onProgress` is invoked with an integer 0-100 as the file uploads, so the
+ * existing progress indicator in <AvatarUpload /> keeps working.
+ */
+const CLOUDINARY_CLOUD_NAME    = 'dhugwy8a0'
+const CLOUDINARY_UPLOAD_PRESET = 'fix9ja_avatar'
+
 export const uploadAvatar = (uid, blob, onProgress) => new Promise((resolve, reject) => {
-  const ext = blob.type === 'image/png' ? 'png' : 'jpg'
-  const storageRef = ref(storage, `avatars/${uid}/${Date.now()}.${ext}`)
-  const task = uploadBytesResumable(storageRef, blob, { contentType: blob.type })
-  task.on('state_changed', (s) => { if(onProgress) onProgress(Math.round((s.bytesTransferred/s.totalBytes)*100)) }, reject, async () => resolve(await getDownloadURL(task.snapshot.ref)))
+  const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`
+  const form = new FormData()
+  form.append('file', blob)
+  form.append('upload_preset', CLOUDINARY_UPLOAD_PRESET)
+  // Group avatars per user; helps moderation / cleanup later.
+  form.append('folder', `avatars/${uid}`)
+
+  const xhr = new XMLHttpRequest()
+  xhr.open('POST', url)
+  xhr.upload.onprogress = (e) => {
+    if (onProgress && e.lengthComputable) {
+      onProgress(Math.round((e.loaded / e.total) * 100))
+    }
+  }
+  xhr.onerror = () => reject(new Error('Network error while uploading avatar'))
+  xhr.onload = () => {
+    try {
+      const data = JSON.parse(xhr.responseText || '{}')
+      if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) {
+        resolve(data.secure_url)
+      } else {
+        reject(new Error(data?.error?.message || 'Cloudinary upload failed'))
+      }
+    } catch (err) {
+      reject(err)
+    }
+  }
+  xhr.send(form)
 })
