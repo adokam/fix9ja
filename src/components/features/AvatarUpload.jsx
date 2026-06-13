@@ -12,7 +12,7 @@ const ALLOWED_MIME     = ['image/jpeg', 'image/png', 'image/webp']
 /**
  * AvatarUpload — displays the current user's avatar with a small camera
  * badge. Tapping the badge opens the system file picker; the selected
- * image is uploaded to Firebase Storage via `uploadAvatar` and the
+ * image is uploaded to Cloudinary via `uploadAvatar` and the
  * resulting URL is saved to the user document as `photoURL`.
  *
  * The component is intentionally self-contained so it can be dropped into
