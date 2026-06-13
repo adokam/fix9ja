@@ -57,7 +57,7 @@ const persistMode = (mode) => {
 }
 
 export const AppProvider = ({ children }) => {
-  const { currentUser, userProfile } = useAuth()
+  const { currentUser, userProfile, authLoading } = useAuth()
   const initialNavigation = useRef(getInitialNavigation())
 
   const [currentView, setCurrentView] = useState(initialNavigation.current.view)
