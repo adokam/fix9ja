@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react'
 import { Camera, Loader2 } from 'lucide-react'
 import Avatar from '../ui/Avatar'
-import { uploadAvatar } from '../../firebase/storage'
+import { uploadAvatar } from '../../firebase/cloudinary'
 import { updateUser } from '../../firebase/db'
 import { useAuth } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
@@ -12,7 +12,7 @@ const ALLOWED_MIME     = ['image/jpeg', 'image/png', 'image/webp']
 /**
  * AvatarUpload — displays the current user's avatar with a small camera
  * badge. Tapping the badge opens the system file picker; the selected
- * image is uploaded to Firebase Storage via `uploadAvatar` and the
+ * image is uploaded to Cloudinary via `uploadAvatar` and the
  * resulting URL is saved to the user document as `photoURL`.
  *
  * The component is intentionally self-contained so it can be dropped into
@@ -47,7 +47,7 @@ const AvatarUpload = ({ size = 'xl' }) => {
       toast.success('Profile photo updated')
     } catch (err) {
       console.error('[AvatarUpload]', err)
-      toast.error('Could not upload photo. Please try again.')
+      toast.error(err?.message || 'Could not upload photo. Please try again.')
     } finally {
       setUploading(false)
       setProgress(0)
