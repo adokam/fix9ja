@@ -274,8 +274,8 @@ const SignUpForm = ({ defaultReferral }) => {
         </div>
         <p className="text-xs text-ink-4 leading-relaxed">
           By creating an account you agree to our{' '}
-          <a href="#" className="underline text-ink-3">Terms of Service</a>{' '}and{' '}
-          <a href="#" className="underline text-ink-3">Privacy Policy</a>.
+          <button type="button" onClick={() => goView(VIEWS.TERMS)} className="underline text-ink-3 hover:text-ink-2">Terms of Service</button>{' '}and{' '}
+          <button type="button" onClick={() => goView(VIEWS.PRIVACY)} className="underline text-ink-3 hover:text-ink-2">Privacy Policy</button>.
         </p>
         <button onClick={handle} disabled={loading} className="btn-primary w-full py-3.5">
           {loading ? <Spinner size="sm" color="white" /> : 'Create My Account'}
