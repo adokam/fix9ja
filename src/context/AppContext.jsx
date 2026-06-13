@@ -19,22 +19,58 @@ export const MODES = { HOMEOWNER:'homeowner', ARTISAN:'artisan' }
 // Views considered "root" — pressing back at one of these prompts the
 // user to press back again to exit the app instead of leaving immediately.
 const ROOT_VIEWS = new Set(['home','artisan_home','landing','splash'])
+const NAV_STORAGE_KEY  = 'fix9ja:navigation'
+const MODE_STORAGE_KEY = 'fix9ja:mode'
+
+const isBrowser = typeof window !== 'undefined'
+
+const getInitialNavigation = () => {
+  if (!isBrowser) return { view: VIEWS.SPLASH, params: {} }
+  try {
+    const saved = JSON.parse(localStorage.getItem(NAV_STORAGE_KEY) || 'null')
+    if (saved?.view && Object.values(VIEWS).includes(saved.view)) {
+      return { view: saved.view, params: saved.params && typeof saved.params === 'object' ? saved.params : {} }
+    }
+  } catch {}
+  return { view: VIEWS.SPLASH, params: {} }
+}
+
+const getInitialMode = () => {
+  if (!isBrowser) return MODES.HOMEOWNER
+  try {
+    const saved = localStorage.getItem(MODE_STORAGE_KEY)
+    return saved === MODES.ARTISAN ? MODES.ARTISAN : MODES.HOMEOWNER
+  } catch {}
+  return MODES.HOMEOWNER
+}
+
+const persistNavigation = (view, params) => {
+  if (!isBrowser || !Object.values(VIEWS).includes(view)) return
+  try { localStorage.setItem(NAV_STORAGE_KEY, JSON.stringify({ view, params: params || {} })) } catch {}
+}
+
+const persistMode = (mode) => {
+  if (!isBrowser) return
+  try { localStorage.setItem(MODE_STORAGE_KEY, mode) } catch {}
+}
 
 export const AppProvider = ({ children }) => {
   const { currentUser, userProfile } = useAuth()
+  const initialNavigation = useRef(getInitialNavigation())
 
-  const [currentView, setCurrentView] = useState(VIEWS.SPLASH)
-  const [currentMode, setCurrentMode] = useState(MODES.HOMEOWNER)
-  const [viewParams,  setViewParams]  = useState({})
+  const [currentView, setCurrentView] = useState(initialNavigation.current.view)
+  const [currentMode, setCurrentMode] = useState(getInitialMode)
+  const [viewParams,  setViewParams]  = useState(initialNavigation.current.params)
   const [unreadNotifCount, setUnreadNotifCount] = useState(0)
   const [unreadChatCount,  setUnreadChatCount]  = useState(0)
 
   // In-memory navigation stack so the browser/system back button walks
   // back through previously-visited views instead of leaving the app.
-  const historyStack = useRef([{ view: VIEWS.SPLASH, params: {} }])
+  const historyStack = useRef([initialNavigation.current])
   const exitPromptRef = useRef(false)
 
   const applyView = (viewName, params) => {
+    persistNavigation(viewName, params)
     setViewParams(params); setCurrentView(viewName)
     window.scrollTo({ top: 0, behavior: 'instant' })
   }
@@ -89,6 +125,7 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     if (userProfile?.activeMode && userProfile.activeMode !== currentMode) {
       setCurrentMode(userProfile.activeMode)
+      persistMode(userProfile.activeMode)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userProfile?.activeMode])
@@ -99,6 +136,7 @@ export const AppProvider = ({ children }) => {
   const switchMode = useCallback(async (mode) => {
     if (mode !== MODES.HOMEOWNER && mode !== MODES.ARTISAN) return
     setCurrentMode(mode)
+    persistMode(mode)
     goView(mode === MODES.HOMEOWNER ? VIEWS.HOME : VIEWS.ARTISAN_HOME)
     if (currentUser?.uid) {
       try {
