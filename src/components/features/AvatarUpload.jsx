@@ -47,7 +47,7 @@ const AvatarUpload = ({ size = 'xl' }) => {
       toast.success('Profile photo updated')
     } catch (err) {
       console.error('[AvatarUpload]', err)
-      toast.error('Could not upload photo. Please try again.')
+      toast.error(err?.message || 'Could not upload photo. Please try again.')
     } finally {
       setUploading(false)
       setProgress(0)
