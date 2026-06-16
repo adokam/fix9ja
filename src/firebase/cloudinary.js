@@ -1,6 +1,16 @@
-const CLOUDINARY_CLOUD_NAME    = 'dhugwy8a0'
+const CLOUDINARY_CLOUD_NAME = 'dhugwy8a0'
 const CLOUDINARY_UPLOAD_PRESET = 'fix9ja_avatar'
-const CLOUDINARY_UPLOAD_URL    = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`
+const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`
+
+const getCloudinaryUploadUrl = () => {
+  const url = new URL(CLOUDINARY_UPLOAD_URL)
+  // Keep the preset in the request URL as a defensive fallback, while also
+  // sending it in FormData below. Cloudinary accepts unsigned upload params
+  // from either place, and this prevents a missing-preset failure if a browser
+  // or extension tampers with multipart fields.
+  url.searchParams.set('upload_preset', CLOUDINARY_UPLOAD_PRESET)
+  return url.toString()
+}
 
 /**
  * Upload an avatar image to Cloudinary using the unsigned preset.
@@ -13,8 +23,8 @@ export const uploadAvatar = (uid, file, onProgress) => new Promise((resolve, rej
   }
 
   const form = new FormData()
-  form.append('upload_preset', 'fix9ja_avatar')
   form.append('file', file, file.name || `avatar-${uid || Date.now()}`)
+  form.append('upload_preset', CLOUDINARY_UPLOAD_PRESET)
 
   const preset = form.get('upload_preset')
   if (preset !== CLOUDINARY_UPLOAD_PRESET) {
@@ -22,9 +32,11 @@ export const uploadAvatar = (uid, file, onProgress) => new Promise((resolve, rej
     return
   }
 
+  const uploadUrl = getCloudinaryUploadUrl()
+
   // Required debug proof: confirm the exact multipart fields before sending.
   if (typeof console !== 'undefined') {
-    console.log('[uploadAvatar] Cloudinary URL', CLOUDINARY_UPLOAD_URL)
+    console.log('[uploadAvatar] Cloudinary URL', uploadUrl)
     console.log('[uploadAvatar] upload_preset present', preset === CLOUDINARY_UPLOAD_PRESET, preset)
     for (const [key, value] of form.entries()) {
       console.log('[uploadAvatar] FormData', key, value instanceof Blob ? `<Blob ${value.size}b ${value.type}>` : value)
@@ -32,7 +44,7 @@ export const uploadAvatar = (uid, file, onProgress) => new Promise((resolve, rej
   }
 
   const xhr = new XMLHttpRequest()
-  xhr.open('POST', CLOUDINARY_UPLOAD_URL)
+  xhr.open('POST', uploadUrl)
   // Do not set Content-Type manually. The browser must add the multipart
   // boundary so Cloudinary receives both `upload_preset` and `file`.
   xhr.upload.onprogress = (event) => {
