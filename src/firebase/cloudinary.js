@@ -1,6 +1,7 @@
 const CLOUDINARY_CLOUD_NAME = 'dhugwy8a0'
 const CLOUDINARY_UPLOAD_PRESET = 'fix9ja_avatar'
 const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`
+const UPLOAD_TIMEOUT_MS = 45000
 
 const getCloudinaryUploadUrl = () => {
   const url = new URL(CLOUDINARY_UPLOAD_URL)
@@ -12,59 +13,106 @@ const getCloudinaryUploadUrl = () => {
   return url.toString()
 }
 
+const readFileAsDataUrl = (file) => new Promise((resolve, reject) => {
+  const reader = new FileReader()
+  reader.onload = () => resolve(reader.result)
+  reader.onerror = () => reject(new Error('Could not read the selected image'))
+  reader.readAsDataURL(file)
+})
+
+const buildUploadForm = (fileValue) => {
+  const form = new FormData()
+  form.append('file', fileValue)
+  form.append('upload_preset', CLOUDINARY_UPLOAD_PRESET)
+  return form
+}
+
+const parseCloudinaryResponse = async (response) => {
+  const text = await response.text()
+  let data = {}
+
+  try {
+    data = text ? JSON.parse(text) : {}
+  } catch {
+    throw new Error('Cloudinary returned an unreadable response')
+  }
+
+  if (!response.ok || !data.secure_url) {
+    throw new Error(data?.error?.message || `Cloudinary upload failed (${response.status})`)
+  }
+
+  return data.secure_url
+}
+
+const postToCloudinary = async (form) => {
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS)
+
+  try {
+    const response = await fetch(getCloudinaryUploadUrl(), {
+      method: 'POST',
+      body: form,
+      signal: controller.signal,
+    })
+    return await parseCloudinaryResponse(response)
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Upload timed out. Please try again with a smaller image or stronger network.')
+    }
+    throw err
+  } finally {
+    window.clearTimeout(timeout)
+  }
+}
+
 /**
  * Upload an avatar image to Cloudinary using the unsigned preset.
  * Returns Cloudinary's `secure_url`; callers save that URL as `photoURL`.
  */
-export const uploadAvatar = (uid, file, onProgress) => new Promise((resolve, reject) => {
+export const uploadAvatar = async (uid, file, onProgress) => {
   if (!(file instanceof Blob)) {
-    reject(new Error('No image file selected'))
-    return
+    throw new Error('No image file selected')
   }
 
-  const form = new FormData()
-  form.append('file', file, file.name || `avatar-${uid || Date.now()}`)
-  form.append('upload_preset', CLOUDINARY_UPLOAD_PRESET)
+  const safeName = file.name || `avatar-${uid || Date.now()}.jpg`
+  const namedFile = file instanceof File ? file : new File([file], safeName, { type: file.type || 'image/jpeg' })
+  const multipartForm = new FormData()
+  multipartForm.append('file', namedFile, safeName)
+  multipartForm.append('upload_preset', CLOUDINARY_UPLOAD_PRESET)
 
-  const preset = form.get('upload_preset')
+  const preset = multipartForm.get('upload_preset')
   if (preset !== CLOUDINARY_UPLOAD_PRESET) {
-    reject(new Error('Cloudinary upload preset is missing or incorrect'))
-    return
+    throw new Error('Cloudinary upload preset is missing or incorrect')
   }
 
-  const uploadUrl = getCloudinaryUploadUrl()
-
-  // Required debug proof: confirm the exact multipart fields before sending.
   if (typeof console !== 'undefined') {
-    console.log('[uploadAvatar] Cloudinary URL', uploadUrl)
-    console.log('[uploadAvatar] upload_preset present', preset === CLOUDINARY_UPLOAD_PRESET, preset)
-    for (const [key, value] of form.entries()) {
-      console.log('[uploadAvatar] FormData', key, value instanceof Blob ? `<Blob ${value.size}b ${value.type}>` : value)
-    }
+    console.info('[uploadAvatar] Starting Cloudinary upload', {
+      cloudName: CLOUDINARY_CLOUD_NAME,
+      presetPresent: preset === CLOUDINARY_UPLOAD_PRESET,
+      fileType: namedFile.type,
+      fileSize: namedFile.size,
+    })
   }
 
-  const xhr = new XMLHttpRequest()
-  xhr.open('POST', uploadUrl)
-  // Do not set Content-Type manually. The browser must add the multipart
-  // boundary so Cloudinary receives both `upload_preset` and `file`.
-  xhr.upload.onprogress = (event) => {
-    if (onProgress && event.lengthComputable) {
-      onProgress(Math.round((event.loaded / event.total) * 100))
-    }
-  }
-  xhr.onerror = () => reject(new Error('Network error while uploading avatar'))
-  xhr.onload = () => {
+  try {
+    onProgress?.(15)
+    const url = await postToCloudinary(multipartForm)
+    onProgress?.(100)
+    return url
+  } catch (firstErr) {
+    console.warn('[uploadAvatar] Multipart upload failed. Retrying with base64 payload.', firstErr)
+
     try {
-      const data = JSON.parse(xhr.responseText || '{}')
-      if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) {
-        resolve(data.secure_url)
-      } else {
-        console.error('[uploadAvatar] Cloudinary error', xhr.status, data)
-        reject(new Error(data?.error?.message || 'Cloudinary upload failed'))
-      }
-    } catch (err) {
-      reject(err)
+      onProgress?.(35)
+      const dataUrl = await readFileAsDataUrl(namedFile)
+      onProgress?.(55)
+      const fallbackForm = buildUploadForm(dataUrl)
+      const url = await postToCloudinary(fallbackForm)
+      onProgress?.(100)
+      return url
+    } catch (secondErr) {
+      console.error('[uploadAvatar] Cloudinary upload failed after retry', secondErr)
+      throw new Error(secondErr?.message || firstErr?.message || 'Avatar upload failed. Please try another image.')
     }
   }
-  xhr.send(form)
-})
+}
