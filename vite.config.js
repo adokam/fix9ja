@@ -7,6 +7,18 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        navigateFallbackDenylist: [/^\/api\//, /^https:\/\/api\.cloudinary\.com\//],
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/api\.cloudinary\.com\//,
+            handler: 'NetworkOnly',
+            options: {
+              cacheName: 'cloudinary-upload-network-only',
+            },
+          },
+        ],
+      },
       manifest: {
         name: 'Fix9ja - Your Home, Completely Sorted',
         short_name: 'Fix9ja',
