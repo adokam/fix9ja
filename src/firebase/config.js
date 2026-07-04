@@ -10,11 +10,10 @@ const required = [
   'VITE_FIREBASE_APP_ID','VITE_FIREBASE_DATABASE_URL'
 ]
 const missing = required.filter((k) => !import.meta.env[k])
-if (missing.length > 0) {
-  throw new Error(
-    'Missing Firebase environment variables: ' + missing.join(', ') +
-    '\n\nMake sure your .env file exists in the project root and has all values filled in. Restart npm run dev after editing .env.'
-  )
+const hasFirebaseConfig = missing.length === 0
+
+if (!hasFirebaseConfig) {
+  console.warn('[firebase] Missing Firebase environment variables:', missing.join(', '))
 }
 
 const firebaseConfig = {
@@ -27,16 +26,18 @@ const firebaseConfig = {
   databaseURL:       import.meta.env.VITE_FIREBASE_DATABASE_URL,
 }
 
-const app     = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0]
-const auth    = getAuth(app)
-const db      = getFirestore(app)
-const rtdb    = getDatabase(app)
-const storage = getStorage(app)
+const app     = hasFirebaseConfig ? (getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0]) : null
+const auth    = app ? getAuth(app) : null
+const db      = app ? getFirestore(app) : null
+const rtdb    = app ? getDatabase(app) : null
+const storage = app ? getStorage(app) : null
 
 // Persist the auth session across browser restarts / tab minimisation.
 // Without this an in-app reload can drop the user back to the login screen.
-setPersistence(auth, browserLocalPersistence).catch((err) => {
-  console.warn('[firebase] could not set local persistence', err)
-})
+if (auth) {
+  setPersistence(auth, browserLocalPersistence).catch((err) => {
+    console.warn('[firebase] could not set local persistence', err)
+  })
+}
 
-export { app, auth, db, rtdb, storage }
+export { app, auth, db, rtdb, storage, hasFirebaseConfig, missing }
