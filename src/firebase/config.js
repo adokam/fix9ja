@@ -5,9 +5,7 @@ import { getDatabase } from 'firebase/database'
 import { getStorage } from 'firebase/storage'
 
 const required = [
-  'VITE_FIREBASE_API_KEY','VITE_FIREBASE_AUTH_DOMAIN','VITE_FIREBASE_PROJECT_ID',
-  'VITE_FIREBASE_STORAGE_BUCKET','VITE_FIREBASE_MESSAGING_SENDER_ID',
-  'VITE_FIREBASE_APP_ID','VITE_FIREBASE_DATABASE_URL'
+  'VITE_FIREBASE_API_KEY','VITE_FIREBASE_AUTH_DOMAIN','VITE_FIREBASE_PROJECT_ID','VITE_FIREBASE_APP_ID'
 ]
 const missing = required.filter((k) => !import.meta.env[k])
 const hasFirebaseConfig = missing.length === 0
@@ -29,7 +27,7 @@ const firebaseConfig = {
 const app     = hasFirebaseConfig ? (getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0]) : null
 const auth    = app ? getAuth(app) : null
 const db      = app ? getFirestore(app) : null
-const rtdb    = app ? getDatabase(app) : null
+const rtdb    = app && import.meta.env.VITE_FIREBASE_DATABASE_URL ? getDatabase(app) : null
 const storage = app ? getStorage(app) : null
 
 // Persist the auth session across browser restarts / tab minimisation.
