@@ -9,13 +9,15 @@ service cloud.firestore {
     match /users/{uid} {
       allow read:   if isOwner(uid) || isAdmin();
       allow create: if isOwner(uid);
-      allow update: if isOwner(uid) && !('role' in request.resource.data) && !('kycStatus' in request.resource.data);
+      allow update: if isOwner(uid)
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'kycStatus', 'suspended']);
       allow delete: if isAdmin();
     }
     match /providers/{uid} {
       allow read:   if resource.data.status == 'approved' || isOwner(uid) || isAdmin();
       allow create: if isOwner(uid);
-      allow update: if isOwner(uid) && !('status' in request.resource.data);
+      allow update: if isOwner(uid)
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'rating', 'reviewCount', 'jobsCompleted', 'totalEarned']);
       allow delete: if isAdmin();
     }
     match /wallets/{uid} {
