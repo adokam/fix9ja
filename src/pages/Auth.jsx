@@ -160,7 +160,7 @@ const SignInForm = ({ onForgot }) => {
         toast.error('Incorrect email or password.')
       else if (err.code === 'auth/too-many-requests')
         toast.error('Too many attempts. Please wait a few minutes.')
-      else toast.error('Sign in failed. Please try again.')
+      else toast.error(getAuthErrorMessage(err, 'Sign in failed. Please try again.'))
     } finally { setLoading(false) }
   }
 
