@@ -1,7 +1,10 @@
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, browserLocalPersistence, setPersistence, onAuthStateChanged, updateProfile } from 'firebase/auth'
 import { auth } from './config'
 
-const firebaseUnavailable = () => new Error('App configuration is missing. Please add the Firebase environment variables to this deployment.')
+const firebaseUnavailable = () => Object.assign(
+  new Error('App configuration is missing. Please add the Firebase environment variables to this deployment.'),
+  { code: 'app/missing-firebase-config' }
+)
 
 // Persist auth across browser restarts and tab minimisation. The
 // 20-minute inactivity auto-logout is handled in AuthContext.
