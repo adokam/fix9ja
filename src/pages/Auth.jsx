@@ -9,6 +9,16 @@ import { NIGERIAN_STATES, USER_ROLES } from '../utils/constants'
 import Spinner from '../components/ui/Spinner'
 import toast from 'react-hot-toast'
 
+const getAuthErrorMessage = (err, fallback) => {
+  if (err?.code === 'app/missing-firebase-config') return 'App setup is incomplete. Firebase environment variables are missing on this deployment.'
+  if (err?.code === 'auth/invalid-api-key') return 'App setup is using an invalid Firebase API key.'
+  if (err?.code === 'auth/network-request-failed') return 'Network request failed. Please check the deployment connection settings.'
+  if (err?.code === 'auth/operation-not-allowed') return 'Email and password sign-in is not enabled for this Firebase project.'
+  if (err?.code === 'auth/user-disabled') return 'This account has been disabled.'
+  if (err?.code === 'permission-denied') return 'Your account was created, but the profile could not be saved. Please deploy the updated Firestore rules.'
+  return fallback
+}
+
 // ── Icons ──────────────────────────────────────────────────
 const IconEye = ({ off }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -201,8 +211,12 @@ const SignUpForm = ({ defaultReferral }) => {
       const myCode = generateReferralCode(sanitizeName(form.fullName))
       let referredBy = null
       if (form.referralCode.trim()) {
-        const ref = await findUserByReferralCode(form.referralCode.trim())
-        if (ref) referredBy = ref.id
+        try {
+          const ref = await findUserByReferralCode(form.referralCode.trim())
+          if (ref) referredBy = ref.id
+        } catch (err) {
+          console.warn('[signup] referral lookup failed', err)
+        }
       }
       await createUser(uid, {
         fullName: sanitizeName(form.fullName), phone: sanitizePhone(form.phone),
@@ -214,7 +228,7 @@ const SignUpForm = ({ defaultReferral }) => {
       setNewUid(uid); setNewName(sanitizeName(form.fullName)); setShowRole(true)
     } catch (err) {
       if (err.code === 'auth/email-already-in-use') { setErrors(p => ({...p, email: 'An account with this email already exists'})); toast.error('Email already in use.') }
-      else toast.error('Sign up failed. Please try again.')
+      else toast.error(getAuthErrorMessage(err, 'Sign up failed. Please try again.'))
     } finally { setLoading(false) }
   }
 
