@@ -125,7 +125,7 @@ const BottomNav = () => {
     <nav
       className="fixed bottom-0 left-0 right-0 z-30 bg-navy lg:hidden"
       style={{
-        height:           64,
+        height:           'calc(64px + env(safe-area-inset-bottom))',
         paddingBottom:    'env(safe-area-inset-bottom)',
         boxShadow:        '0 -4px 12px rgba(0,0,0,0.18)',
       }}
@@ -137,6 +137,8 @@ const BottomNav = () => {
             <button
               key={tab.label}
               onClick={() => goView(tab.view)}
+              aria-label={tab.label}
+              aria-current={active ? 'page' : undefined}
               className="flex-1 flex flex-col items-center justify-center gap-0.5 relative transition-colors"
               style={{ color: active ? '#FFFFFF' : 'rgba(255,255,255,0.55)' }}
             >

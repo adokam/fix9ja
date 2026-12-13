@@ -1,6 +1,8 @@
 export const formatNaira = (amount) => {
-  if (amount === null || amount === undefined || isNaN(amount)) return 'N0'
-  return new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',minimumFractionDigits:0,maximumFractionDigits:0}).format(amount).replace('NGN','N').trim()
+  if (amount === null || amount === undefined || isNaN(amount)) return "₦0"
+  const value = Number(amount)
+  const grouped = new Intl.NumberFormat('en-NG',{minimumFractionDigits:0,maximumFractionDigits:0}).format(Math.abs(value))
+  return (value < 0 ? '-' : '') + "₦" + grouped
 }
 export const formatDate = (ts) => { if(!ts) return ''; const d = ts?.toDate ? ts.toDate() : new Date(ts); return new Intl.DateTimeFormat('en-NG',{day:'numeric',month:'short',year:'numeric'}).format(d) }
 export const formatTime = (ts) => { if(!ts) return ''; const d = ts?.toDate ? ts.toDate() : new Date(ts); return new Intl.DateTimeFormat('en-NG',{hour:'numeric',minute:'2-digit',hour12:true}).format(d) }

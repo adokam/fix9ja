@@ -28,10 +28,10 @@
   .btn-outline { @apply inline-flex items-center justify-center gap-2 bg-transparent text-ink-2 font-bold rounded-full border border-border min-h-[44px] px-6 py-2.5 transition-all duration-150 hover:bg-surface active:scale-95 disabled:opacity-50; }
   .btn-ghost   { @apply inline-flex items-center justify-center gap-2 bg-transparent text-ink-3 font-semibold rounded-full min-h-[44px] px-4 py-2 transition-all duration-150 hover:text-ink-2 active:scale-95; }
   .btn-danger  { @apply inline-flex items-center justify-center gap-2 bg-danger text-white font-bold rounded-full min-h-[44px] px-6 py-2.5 transition-all duration-150 active:scale-95 disabled:opacity-50; }
-  .card        { @apply bg-white rounded-md border border-border shadow-card; }
-  .input-field { @apply w-full bg-white text-ink text-base border border-border rounded-sm px-4 py-3 min-h-[44px] placeholder:text-ink-4 transition-colors duration-150 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20; }
+  .card        { @apply bg-white rounded-2xl border border-border shadow-card; }
+  .input-field { @apply w-full bg-white text-ink text-base border border-border rounded-xl px-4 py-3 min-h-[44px] placeholder:text-ink-4 transition-colors duration-150 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20; }
   .input-field.error { @apply border-danger focus:border-danger focus:ring-danger/20; }
-  .section-title { @apply text-md font-bold text-ink mb-3; }
+  .section-title { @apply text-md font-bold text-ink mb-3 tracking-tight; }
   .page-content  { @apply px-content pb-24 pt-4; }
 }
 
@@ -49,4 +49,10 @@
 @media (max-width: 768px) {
   * { scrollbar-width: none; -ms-overflow-style: none; }
   *::-webkit-scrollbar { display: none; }
+}
+
+/* Clear keyboard focus on every interactive element. */
+:focus-visible { outline: 2px solid #2A5A27; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

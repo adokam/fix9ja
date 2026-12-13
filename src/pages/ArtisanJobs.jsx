@@ -14,7 +14,6 @@ import { COMING_NEXT_MESSAGE } from '../lib/comingNext'
 import { formatNaira, formatRelativeTime } from '../utils/format'
 import { JOB_STATUS } from '../utils/constants'
 import toast from 'react-hot-toast'
-import ComingNext from '../components/ui/ComingNext'
 
 // =============================================
 // QUOTE MODAL
@@ -32,7 +31,7 @@ const QuoteModal = ({ open, onClose, job, onSubmit, loading }) => {
 
   const handleSubmit = () => {
     if (!amount || amountNum < 500) {
-      setError('Minimum quote amount is N500')
+      setError('Minimum quote amount is ₦500')
       return
     }
     onSubmit(job?.id, amountNum, note.trim())
@@ -242,10 +241,9 @@ const ArtisanJobs = () => {
   return (
     <AppShell>
       <PageHeader title="My Jobs" />
-      <ComingNext title="Jobs come in the next step" />
 
       {/* Tabs */}
-      <div className="flex gap-1 px-content mb-4 overflow-x-auto scroll-smooth-x">
+      <div className="flex gap-1 px-content mt-4 mb-4 overflow-x-auto scroll-smooth-x">
         {TABS.map((tab) => (
           <button
             key={tab.key}
@@ -269,7 +267,7 @@ const ArtisanJobs = () => {
         ))}
       </div>
 
-      <div className="px-content flex flex-col gap-3 pb-6">
+      <div className="px-content flex flex-col gap-3 pb-8">
         {jobsLoading ? (
           <><JobCardSkeleton /><JobCardSkeleton /><JobCardSkeleton /></>
         ) : displayJobs.length === 0 ? (
@@ -288,11 +286,12 @@ const ArtisanJobs = () => {
             }
             message={
               activeTab === 'requests'
-                ? 'New job requests from homeowners in your area will appear here.'
+                ? 'Job requests come in the next step. New requests will appear here.'
                 : activeTab === 'active'
-                ? 'Accept a job request to get started.'
-                : 'Completed jobs will appear here.'
+                ? 'Jobs you accept will appear here after jobs open.'
+                : 'Completed jobs will appear here after jobs open.'
             }
+            compact
           />
         ) : (
           displayJobs.map((job) => (

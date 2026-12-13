@@ -6,7 +6,7 @@ export default {
       fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'], serif: ['DM Serif Display', 'serif'] },
       colors: {
         navy: '#0A192F', brand: '#2A5A27', 'brand-hover': '#3A7A35', 'brand-light': '#4CAF50',
-        gold: '#F5A623', 'gold-dark': '#C89B3C', surface: '#F9FAFB', border: '#E5E7EB',
+        gold: '#F5A623', orange: '#F5A623', 'gold-dark': '#C89B3C', surface: '#F9FAFB', border: '#E5E7EB',
         ink: '#111827', 'ink-2': '#374151', 'ink-3': '#6B7280', 'ink-4': '#9CA3AF',
         'green-lt': '#F0FDF4', danger: '#EF4444', amber: '#F59E0B',
       },

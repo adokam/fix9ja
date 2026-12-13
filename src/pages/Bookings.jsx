@@ -13,7 +13,6 @@ import { useJob } from '../hooks/useJob'
 import { useWallet } from '../hooks/useWallet'
 import { formatNaira, formatRelativeTime, formatDate, formatTime } from '../utils/format'
 import { JOB_STATUS, DISPUTE_REASONS, SUPPORT_WHATSAPP } from '../utils/constants'
-import ComingNext from '../components/ui/ComingNext'
 
 // =============================================
 // JOB CARD
@@ -304,10 +303,9 @@ const Bookings = () => {
   return (
     <AppShell>
       <PageHeader title="My Bookings" />
-      <ComingNext title="Bookings come in the next step" />
 
       {/* Tabs */}
-      <div className="flex gap-1 px-content mb-4 overflow-x-auto scroll-smooth-x">
+      <div className="flex gap-1 px-content mt-4 mb-4 overflow-x-auto scroll-smooth-x">
         {TABS.map((tab) => (
           <button
             key={tab.key}
@@ -331,7 +329,7 @@ const Bookings = () => {
         ))}
       </div>
 
-      <div className="px-content flex flex-col gap-3 pb-6">
+      <div className="px-content flex flex-col gap-3 pb-8">
         {jobsLoading ? (
           <><JobCardSkeleton /><JobCardSkeleton /><JobCardSkeleton /></>
         ) : displayJobs.length === 0 ? (
@@ -344,8 +342,9 @@ const Bookings = () => {
                   : <Scale size={28} strokeWidth={1.6} />
             }
             title={`No ${activeTab} bookings`}
-            message={activeTab === 'active' ? 'Book a service to get started.' : `Your ${activeTab} jobs will appear here.`}
+            message={activeTab === 'active' ? 'Booking comes in the next step. You can browse artisans now.' : `Your ${activeTab} jobs will appear here after bookings open.`}
             action={activeTab === 'active' ? { label: 'Find an Artisan', onClick: () => goView(VIEWS.SERVICES) } : undefined}
+            compact
           />
         ) : (
           displayJobs.map((job) => (

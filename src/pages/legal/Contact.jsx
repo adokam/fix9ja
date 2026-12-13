@@ -1,101 +1,122 @@
 import React, { useState } from 'react'
-import { MessageCircle, Mail, MapPin, Building2, Clock, CheckCircle2 } from 'lucide-react'
-import LegalLayout from './LegalLayout'
-import Spinner from '../../components/ui/Spinner'
+import { MessageCircle, Mail, Phone, MapPin, Building2, Clock, ChevronRight } from 'lucide-react'
+import LegalLayout, { LegalH2 } from './LegalLayout'
 import { COMING_NEXT_MESSAGE } from '../../lib/comingNext'
-import { SUPPORT_WHATSAPP } from '../../utils/constants'
+import { SUPPORT_EMAIL, SUPPORT_WHATSAPP, SUPPORT_HOURS } from '../../utils/constants'
 import toast from 'react-hot-toast'
 
-const SUPPORT_EMAIL_ADDR = 'support@fix9ja.com'
+// Format the support number from constants for display.
+// Example: 2349161366544 becomes +234 916 136 6544.
+const formatPhone = (digits) => {
+  const clean = String(digits || '').replace(/\D/g, '')
+  if (clean.length === 13) {
+    return `+${clean.slice(0, 3)} ${clean.slice(3, 6)} ${clean.slice(6, 9)} ${clean.slice(9)}`
+  }
+  return clean ? `+${clean}` : ''
+}
 
-/** Lightweight, presentational contact-method card. */
-const ContactCard = ({ icon: Icon, label, value, href, color = '#2A5A27', bg = '#F0FDF4' }) => {
+/** Contact method card. Tappable when an href is given. */
+const ContactCard = ({ icon: Icon, label, value, href, external = false, color = '#2A5A27', bg = '#F0FDF4' }) => {
   const inner = (
-    <div className="card p-4 flex items-center gap-3 w-full text-left active:scale-[0.98] transition-transform">
+    <div className={`rounded-md border border-border bg-surface p-4 flex items-center gap-3 w-full text-left min-h-[72px] ${href ? 'active:scale-[0.98] transition-transform hover:border-brand/40' : ''}`}>
       <span
-        className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
+        className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0"
         style={{ background: bg, color }}
       >
         <Icon size={20} strokeWidth={1.8} />
       </span>
       <div className="flex-1 min-w-0">
         <p className="text-xs text-ink-3">{label}</p>
-        <p className="text-sm font-bold text-ink truncate">{value}</p>
+        <p className="text-sm font-bold text-ink break-words">{value}</p>
       </div>
+      {href && <ChevronRight size={18} className="text-ink-4 flex-shrink-0" />}
     </div>
   )
-  return href
+  if (!href) return inner
+  return external
     ? <a href={href} target="_blank" rel="noreferrer" className="block">{inner}</a>
-    : inner
+    : <a href={href} className="block">{inner}</a>
 }
 
 /**
- * Validate a single field. Returns a message string on error, '' if valid.
- * Kept inline (instead of zod) to avoid pulling a new dependency for one form.
+ * Validate a single field. Returns a message string on error or '' if valid.
+ * Kept inline to avoid pulling a new dependency for one form.
  */
 const validate = ({ fullName, email, subject, message }) => {
   const errs = {}
   const name = (fullName || '').trim()
-  if (!name)                          errs.fullName = 'Please enter your full name'
-  else if (name.length > 100)         errs.fullName = 'Name must be 100 characters or less'
+  if (!name) errs.fullName = 'Please enter your full name'
+  else if (name.length > 100) errs.fullName = 'Name must be 100 characters or less'
 
   const mail = (email || '').trim()
-  // Simple email shape check. Good enough for this form.
-  if (!mail)                                       errs.email = 'Please enter your email'
-  else if (mail.length > 255)                      errs.email = 'Email is too long'
+  if (!mail) errs.email = 'Please enter your email'
+  else if (mail.length > 255) errs.email = 'Email is too long'
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) errs.email = 'Please enter a valid email address'
 
   const subj = (subject || '').trim()
-  if (!subj)                          errs.subject = 'Please enter a subject'
-  else if (subj.length > 150)         errs.subject = 'Subject must be 150 characters or less'
+  if (!subj) errs.subject = 'Please enter a subject'
+  else if (subj.length > 150) errs.subject = 'Subject must be 150 characters or less'
 
   const msg = (message || '').trim()
-  if (!msg)                           errs.message = 'Please enter your message'
-  else if (msg.length < 10)           errs.message = 'Message is too short. Add a bit more detail.'
-  else if (msg.length > 1500)         errs.message = 'Message must be 1500 characters or less'
+  if (!msg) errs.message = 'Please enter your message'
+  else if (msg.length < 10) errs.message = 'Message is too short. Add a bit more detail.'
+  else if (msg.length > 1500) errs.message = 'Message must be 1500 characters or less'
 
   return errs
 }
 
 const Contact = () => {
-  const [form,    setForm]    = useState({ fullName:'', email:'', subject:'', message:'' })
-  const [errors,  setErrors]  = useState({})
-  const loading = false
-  const sent = false
+  const [form, setForm] = useState({ fullName: '', email: '', subject: '', message: '' })
+  const [errors, setErrors] = useState({})
 
   const set = (k) => (e) => {
     setForm((f) => ({ ...f, [k]: e.target.value }))
     if (errors[k]) setErrors((p) => ({ ...p, [k]: '' }))
   }
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault()
     const errs = validate(form)
     if (Object.keys(errs).length > 0) { setErrors(errs); return }
-    // No contact inbox table in step 1. Point people to WhatsApp or email.
-    toast.error(COMING_NEXT_MESSAGE + ' Please use WhatsApp or email above for now.')
+    // No contact inbox in this step. The form does not send yet.
+    toast.error(COMING_NEXT_MESSAGE + ' Please use WhatsApp, phone or email above for now.')
   }
 
   return (
-    <LegalLayout title="Contact Us">
-      {/* Intro */}
-      <p>Need help with Fix9ja? Reach us on WhatsApp or by email.</p>
+    <LegalLayout
+      title="Contact Us"
+      subtitle={`Support hours: ${SUPPORT_HOURS}.`}
+    >
+      <p>Need help with Fix9ja? Reach us on WhatsApp, by phone or by email. Tap any card below.</p>
 
-      {/* Quick contact cards */}
-      <div className="flex flex-col gap-3 mt-2">
+      <div className="flex flex-col gap-3">
         <ContactCard
           icon={MessageCircle}
           label="WhatsApp"
-          value={'+' + SUPPORT_WHATSAPP}
+          value={formatPhone(SUPPORT_WHATSAPP)}
           href={'https://wa.me/' + SUPPORT_WHATSAPP}
+          external
           color="#16A34A" bg="#F0FDF4"
+        />
+        <ContactCard
+          icon={Phone}
+          label="Phone"
+          value={formatPhone(SUPPORT_WHATSAPP)}
+          href={'tel:+' + SUPPORT_WHATSAPP}
+          color="#2A5A27" bg="#EEF6EE"
         />
         <ContactCard
           icon={Mail}
           label="Email"
-          value={SUPPORT_EMAIL_ADDR}
-          href={'mailto:' + SUPPORT_EMAIL_ADDR}
+          value={SUPPORT_EMAIL}
+          href={'mailto:' + SUPPORT_EMAIL}
           color="#1D4ED8" bg="#EFF6FF"
+        />
+        <ContactCard
+          icon={Clock}
+          label="Support Hours"
+          value={SUPPORT_HOURS}
+          color="#C89B3C" bg="#FEF9EE"
         />
         <ContactCard
           icon={MapPin}
@@ -111,93 +132,81 @@ const Contact = () => {
         />
       </div>
 
-      {/* Response time */}
-      <div className="flex items-center gap-2 rounded-sm p-3 mt-1" style={{ background: '#FEF9EE' }}>
-        <Clock size={16} className="text-amber flex-shrink-0" />
-        <p className="text-xs text-ink-2">We typically respond within 24 hours.</p>
+      <LegalH2>Send us a message</LegalH2>
+
+      <div className="rounded-md p-4" style={{ background: '#FEF9EE', border: '1px solid #fde68a' }}>
+        <p className="text-sm font-bold text-ink mb-1">This form does not send yet</p>
+        <p className="text-sm text-ink-2 leading-relaxed">
+          The contact form opens in a later step. For now please use WhatsApp, phone or email above.
+          Support hours are {SUPPORT_HOURS}.
+        </p>
       </div>
 
-      {/* Contact form */}
-      <div className="card p-5 mt-3">
-        <h2 className="text-base font-bold text-ink mb-1">Send us a message</h2>
-        <p className="text-xs text-ink-3 mb-4">Fill out the form and we'll get back to you by email.</p>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
+        <div>
+          <label className="text-xs font-semibold text-ink-2 block mb-1">Full Name</label>
+          <input
+            type="text"
+            value={form.fullName}
+            onChange={set('fullName')}
+            maxLength={100}
+            className={'input-field ' + (errors.fullName ? 'error' : '')}
+            placeholder="Your full name"
+          />
+          {errors.fullName && <p className="text-xs text-danger mt-1">{errors.fullName}</p>}
+        </div>
 
-        {sent ? (
-          <div className="flex flex-col items-center text-center py-6 gap-3">
-            <div className="w-14 h-14 rounded-full bg-green-lt flex items-center justify-center text-brand">
-              <CheckCircle2 size={28} />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-ink">Message received</p>
-              <p className="text-xs text-ink-3 mt-1">Thanks for reaching out. We will reply within 24 hours.</p>
-            </div>
-            <button onClick={() => setSent(false)} className="btn-ghost text-sm mt-2">Send another message</button>
+        <div>
+          <label className="text-xs font-semibold text-ink-2 block mb-1">Email Address</label>
+          <input
+            type="email"
+            value={form.email}
+            onChange={set('email')}
+            maxLength={255}
+            className={'input-field ' + (errors.email ? 'error' : '')}
+            placeholder="you@example.com"
+          />
+          {errors.email && <p className="text-xs text-danger mt-1">{errors.email}</p>}
+        </div>
+
+        <div>
+          <label className="text-xs font-semibold text-ink-2 block mb-1">Subject</label>
+          <input
+            type="text"
+            value={form.subject}
+            onChange={set('subject')}
+            maxLength={150}
+            className={'input-field ' + (errors.subject ? 'error' : '')}
+            placeholder="How can we help?"
+          />
+          {errors.subject && <p className="text-xs text-danger mt-1">{errors.subject}</p>}
+        </div>
+
+        <div>
+          <label className="text-xs font-semibold text-ink-2 block mb-1">Message</label>
+          <textarea
+            value={form.message}
+            onChange={set('message')}
+            rows={5}
+            maxLength={1500}
+            className={'input-field resize-none ' + (errors.message ? 'error' : '')}
+            placeholder="Tell us a bit more..."
+          />
+          <div className="flex items-center justify-between mt-1">
+            {errors.message
+              ? <p className="text-xs text-danger">{errors.message}</p>
+              : <span />}
+            <p className="text-xs text-ink-4">{form.message.length}/1500</p>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
-            <div>
-              <label className="text-xs font-semibold text-ink-2 block mb-1">Full Name</label>
-              <input
-                type="text"
-                value={form.fullName}
-                onChange={set('fullName')}
-                maxLength={100}
-                className={'input-field ' + (errors.fullName ? 'error' : '')}
-                placeholder="Jane Doe"
-              />
-              {errors.fullName && <p className="text-xs text-danger mt-1">{errors.fullName}</p>}
-            </div>
+        </div>
 
-            <div>
-              <label className="text-xs font-semibold text-ink-2 block mb-1">Email Address</label>
-              <input
-                type="email"
-                value={form.email}
-                onChange={set('email')}
-                maxLength={255}
-                className={'input-field ' + (errors.email ? 'error' : '')}
-                placeholder="you@example.com"
-              />
-              {errors.email && <p className="text-xs text-danger mt-1">{errors.email}</p>}
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-ink-2 block mb-1">Subject</label>
-              <input
-                type="text"
-                value={form.subject}
-                onChange={set('subject')}
-                maxLength={150}
-                className={'input-field ' + (errors.subject ? 'error' : '')}
-                placeholder="How can we help?"
-              />
-              {errors.subject && <p className="text-xs text-danger mt-1">{errors.subject}</p>}
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-ink-2 block mb-1">Message</label>
-              <textarea
-                value={form.message}
-                onChange={set('message')}
-                rows={5}
-                maxLength={1500}
-                className={'input-field resize-none ' + (errors.message ? 'error' : '')}
-                placeholder="Tell us a bit more..."
-              />
-              <div className="flex items-center justify-between mt-1">
-                {errors.message
-                  ? <p className="text-xs text-danger">{errors.message}</p>
-                  : <span />}
-                <p className="text-xs text-ink-4">{form.message.length}/1500</p>
-              </div>
-            </div>
-
-            <button type="submit" disabled={loading} className="btn-primary w-full py-3.5 mt-1">
-              {loading ? <Spinner size="sm" color="white" /> : 'Send Message'}
-            </button>
-          </form>
-        )}
-      </div>
+        <button type="submit" className="btn-primary w-full min-h-[48px] mt-1">
+          Send Message
+        </button>
+        <p className="text-xs text-ink-4 text-center">
+          Sending from this form is not open yet. WhatsApp, phone or email will reach us faster.
+        </p>
+      </form>
     </LegalLayout>
   )
 }

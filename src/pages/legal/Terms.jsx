@@ -1,23 +1,24 @@
 import React from 'react'
-import LegalLayout, { LegalH2, LegalList } from './LegalLayout'
+import LegalLayout, { LegalH2, LegalList, LegalCard } from './LegalLayout'
+import { SUPPORT_EMAIL, SUPPORT_WHATSAPP, SUPPORT_HOURS } from '../../utils/constants'
 
 const Terms = () => (
-  <LegalLayout title="Terms of Service" updated="June 2026">
+  <LegalLayout title="Terms of Service" subtitle="The rules for using Fix9ja as a homeowner or as an artisan." updated="June 2026">
 
     <LegalH2>Acceptance of Terms</LegalH2>
     <p>By creating an account, accessing, or using Fix9ja, you agree to be bound by these Terms of Service.</p>
     <p>If you do not agree with these Terms, you must not use the platform.</p>
 
     <LegalH2>About Fix9ja</LegalH2>
-    <p>Fix9ja is a marketplace that connects homeowners, businesses, and customers with verified artisans and service providers.</p>
-    <p>Fix9ja facilitates communication, quotations, escrow payments, wallet services, and dispute resolution between users.</p>
+    <p>Fix9ja is a marketplace that connects homeowners, businesses and customers with verified artisans and service providers.</p>
+    <p>Fix9ja facilitates communication, quotations, escrow payments, wallet services and dispute resolution between users.</p>
 
     <LegalH2>User Eligibility</LegalH2>
     <p>Users must be at least 18 years old and capable of entering legally binding agreements.</p>
-    <p>Users agree to provide accurate, complete, and up-to-date information.</p>
+    <p>Users agree to provide accurate, complete and up-to-date information.</p>
 
     <LegalH2>Account Verification</LegalH2>
-    <p>Users may be required to complete identity verification using information such as BVN, NIN, photographs, and other information requested by Fix9ja or its verification partners.</p>
+    <p>Users may be required to complete identity verification using information such as BVN, NIN, photographs and other information requested by Fix9ja or its verification partners.</p>
     <p>Providing false information may result in account suspension or termination.</p>
 
     <LegalH2>Quotes and Agreements</LegalH2>
@@ -84,10 +85,21 @@ const Terms = () => (
     <p>These Terms shall be governed by and interpreted in accordance with the laws of the Federal Republic of Nigeria.</p>
 
     <LegalH2>Contact</LegalH2>
-    <p>For questions regarding these Terms, contact:</p>
-    <p className="text-ink font-semibold">Fix9ja Technologies Ltd</p>
-    <p>Email: <a href="mailto:support@fix9ja.com" className="text-brand underline">support@fix9ja.com</a></p>
-    <p>WhatsApp: <a href="https://wa.me/2349161366544" target="_blank" rel="noreferrer" className="text-brand underline">09161366544</a></p>
+    <LegalCard title="Fix9ja Technologies Ltd">
+      <p>For questions regarding these Terms, contact us {SUPPORT_HOURS}.</p>
+      <p>
+        Email:{' '}
+        <a href={'mailto:' + SUPPORT_EMAIL} className="text-brand underline font-semibold inline-flex items-center min-h-[44px]">{SUPPORT_EMAIL}</a>
+      </p>
+      <p>
+        WhatsApp:{' '}
+        <a href={'https://wa.me/' + SUPPORT_WHATSAPP} target="_blank" rel="noreferrer" className="text-brand underline font-semibold inline-flex items-center min-h-[44px]">{'+' + SUPPORT_WHATSAPP}</a>
+      </p>
+      <p>
+        Phone:{' '}
+        <a href={'tel:+' + SUPPORT_WHATSAPP} className="text-brand underline font-semibold inline-flex items-center min-h-[44px]">{'+' + SUPPORT_WHATSAPP}</a>
+      </p>
+    </LegalCard>
   </LegalLayout>
 )
 

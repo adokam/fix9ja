@@ -1,17 +1,18 @@
 import React from 'react'
-import LegalLayout, { LegalH2, LegalList } from './LegalLayout'
+import LegalLayout, { LegalH2, LegalH3, LegalList, LegalCard } from './LegalLayout'
+import { SUPPORT_EMAIL, SUPPORT_WHATSAPP, SUPPORT_HOURS } from '../../utils/constants'
 
 const Privacy = () => (
-  <LegalLayout title="Privacy Policy" updated="June 2026">
+  <LegalLayout title="Privacy Policy" subtitle="How Fix9ja collects, uses and protects your information." updated="June 2026">
     <LegalH2>Introduction</LegalH2>
     <p>Fix9ja Technologies Ltd ("Fix9ja", "we", "our", or "us") is committed to protecting your privacy and safeguarding your personal information.</p>
-    <p>This Privacy Policy explains how we collect, use, store, disclose, and protect information obtained from users of the Fix9ja platform.</p>
+    <p>This Privacy Policy explains how we collect, use, store, disclose and protect information obtained from users of the Fix9ja platform.</p>
     <p>By accessing or using Fix9ja, you consent to the practices described in this Privacy Policy.</p>
 
     <LegalH2>Information We Collect</LegalH2>
     <p>We may collect the following information:</p>
 
-    <h3 className="font-bold text-ink mt-2">Personal Information</h3>
+    <LegalH3>Personal Information</LegalH3>
     <LegalList items={[
       'Full name',
       'Phone number',
@@ -21,7 +22,7 @@ const Privacy = () => (
       'Account credentials',
     ]} />
 
-    <h3 className="font-bold text-ink mt-2">Identity Verification Information</h3>
+    <LegalH3>Identity Verification Information</LegalH3>
     <p>To promote trust and security on the platform, users may be required to complete identity verification. Verification information may include:</p>
     <LegalList items={[
       'BVN (Bank Verification Number)',
@@ -30,7 +31,7 @@ const Privacy = () => (
     ]} />
     <p>Identity verification may be conducted through authorized third-party verification providers.</p>
 
-    <h3 className="font-bold text-ink mt-2">Financial Information</h3>
+    <LegalH3>Financial Information</LegalH3>
     <p>We may collect information related to:</p>
     <LegalList items={[
       'Wallet transactions',
@@ -41,7 +42,7 @@ const Privacy = () => (
     ]} />
     <p>Fix9ja does not store users' banking passwords, card PINs, or confidential banking credentials.</p>
 
-    <h3 className="font-bold text-ink mt-2">Communications</h3>
+    <LegalH3>Communications</LegalH3>
     <p>We may collect and store:</p>
     <LegalList items={[
       'Chat messages',
@@ -50,7 +51,7 @@ const Privacy = () => (
       'Customer support conversations',
     ]} />
 
-    <h3 className="font-bold text-ink mt-2">Device and Usage Information</h3>
+    <LegalH3>Device and Usage Information</LegalH3>
     <p>We may automatically collect:</p>
     <LegalList items={[
       'IP address',
@@ -122,9 +123,17 @@ const Privacy = () => (
     <p>Continued use of the platform after updates constitutes acceptance of the revised Privacy Policy.</p>
 
     <LegalH2>Contact Us</LegalH2>
-    <p>For questions regarding this Privacy Policy, please contact:</p>
-    <p className="text-ink font-semibold">Fix9ja Technologies Ltd</p>
-    <p>Email: <a href="mailto:support@fix9ja.com" className="text-brand underline">support@fix9ja.com</a></p>
+    <LegalCard title="Fix9ja Technologies Ltd">
+      <p>For questions regarding this Privacy Policy, please contact us {SUPPORT_HOURS}.</p>
+      <p>
+        Email:{' '}
+        <a href={'mailto:' + SUPPORT_EMAIL} className="text-brand underline font-semibold inline-flex items-center min-h-[44px]">{SUPPORT_EMAIL}</a>
+      </p>
+      <p>
+        Phone:{' '}
+        <a href={'tel:+' + SUPPORT_WHATSAPP} className="text-brand underline font-semibold inline-flex items-center min-h-[44px]">{'+' + SUPPORT_WHATSAPP}</a>
+      </p>
+    </LegalCard>
   </LegalLayout>
 )
 

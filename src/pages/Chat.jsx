@@ -1,83 +1,66 @@
 import React from 'react'
+import { MessageSquare } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import PageHeader from '../components/layout/PageHeader'
 import Avatar from '../components/ui/Avatar'
 import { JobStatusBadge } from '../components/ui/Badge'
-import EmptyState from '../components/ui/EmptyState'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { formatRelativeTime } from '../utils/format'
-import { MessageSquare } from 'lucide-react'
-import ComingNext from '../components/ui/ComingNext'
 
+// Chat comes in the next step. One clear empty state. No repeated banners.
 const Chat = () => {
   const { isArtisan } = useAuth()
   const { goView, VIEWS } = useApp()
   const jobs = []
-  const loading = false
 
-  const getOtherPartyName = (job) => {
-    if (isArtisan) return job.userName || 'Homeowner'
-    return job.artisanName || 'Artisan'
-  }
+  const getOtherPartyName = (job) => (isArtisan ? job.userName || 'Homeowner' : job.artisanName || 'Artisan')
 
   return (
     <AppShell>
       <PageHeader title="Chats" />
-      <ComingNext title="Chat comes in the next step" />
 
-      <div className="pb-6">
-        {loading ? (
-          <div className="flex flex-col divide-y divide-border">
-            {[1,2,3].map((i) => (
-              <div key={i} className="flex items-center gap-3 px-content py-4">
-                <div className="skeleton w-12 h-12 rounded-full flex-shrink-0" />
-                <div className="flex-1 flex flex-col gap-2">
-                  <div className="skeleton h-3.5 w-1/2" />
-                  <div className="skeleton h-3 w-3/4" />
-                </div>
-              </div>
-            ))}
+      <div className="px-content pt-5 pb-8">
+        {jobs.length === 0 ? (
+          <div className="card p-6 text-center">
+            <span className="w-12 h-12 rounded-full bg-surface flex items-center justify-center mx-auto mb-3 text-ink-3">
+              <MessageSquare size={24} strokeWidth={1.6} />
+            </span>
+            <h2 className="text-base font-bold text-ink mb-1">No chats yet</h2>
+            <p className="text-sm text-ink-3 leading-relaxed mb-5">
+              Chat comes in the next step. Your talks {isArtisan ? 'with homeowners' : 'with artisans'} will show here.
+            </p>
+            {!isArtisan && (
+              <button onClick={() => goView(VIEWS.SERVICES)} className="btn-primary w-full py-3.5">
+                Find an Artisan
+              </button>
+            )}
           </div>
-        ) : jobs.length === 0 ? (
-          <EmptyState
-            icon={<MessageSquare size={28} strokeWidth={1.6} />}
-            title="No chats yet"
-            message="Chat comes in the next step of the rebuild."
-
-          />
         ) : (
-          <div className="divide-y divide-border">
+          <div className="card overflow-hidden divide-y divide-border">
             {jobs.map((job) => (
               <button
                 key={job.id}
                 onClick={() => goView(VIEWS.CHAT_ACTIVE, { jobId: job.id })}
-                className="flex items-center gap-3 px-content py-4 w-full text-left hover:bg-surface active:bg-surface transition-colors"
+                className="flex items-center gap-3 p-4 w-full text-left hover:bg-surface active:bg-surface transition-colors"
               >
                 <Avatar
+                  src={isArtisan ? job.userPhotoURL : job.artisanPhotoURL || job.artisanAvatarUrl}
                   name={getOtherPartyName(job)}
                   size="md"
-                  className="flex-shrink-0"
                 />
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2 mb-0.5">
-                    <p className="text-sm font-bold text-ink truncate">
-                      {getOtherPartyName(job)}
-                    </p>
+                <span className="flex-1 min-w-0">
+                  <span className="flex items-center justify-between gap-2 mb-0.5">
+                    <span className="text-sm font-bold text-ink truncate">{getOtherPartyName(job)}</span>
                     {job.createdAt && (
-                      <span className="text-2xs text-ink-4 flex-shrink-0">
-                        {formatRelativeTime(job.createdAt)}
-                      </span>
+                      <span className="text-2xs text-ink-4 flex-shrink-0">{formatRelativeTime(job.createdAt)}</span>
                     )}
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs text-ink-3 truncate flex-1">
-                      {job.skill || 'Service Request'}
-                    </p>
+                  </span>
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-ink-3 truncate">{job.skill || 'Service Request'}</span>
                     <JobStatusBadge status={job.status} />
-                  </div>
-                </div>
+                  </span>
+                </span>
               </button>
             ))}
           </div>

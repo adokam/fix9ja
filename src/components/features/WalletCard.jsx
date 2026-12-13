@@ -1,55 +1,47 @@
 import React, { useState } from 'react'
+import { Wallet, ChevronRight, Plus, ArrowUp } from 'lucide-react'
 import { formatNaira } from '../../utils/format'
 
-const IconEye = ({ off }) => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    {off ? (
-      <>
-        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-        <line x1="1" y1="1" x2="23" y2="23"/>
-      </>
-    ) : (
-      <>
-        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-        <circle cx="12" cy="12" r="3"/>
-      </>
-    )}
-  </svg>
-)
-
-const IconPlus = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-    <line x1="12" y1="5" x2="12" y2="19"/>
-    <line x1="5" y1="12" x2="19" y2="12"/>
-  </svg>
-)
-
-const IconArrowUp = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <line x1="12" y1="19" x2="12" y2="5"/>
-    <polyline points="5 12 12 5 19 12"/>
-  </svg>
-)
-
 /**
- * WalletCard - balance card used on Home and Wallet screens.
- *
- * Props:
- *   balance       - number
- *   onFund        - called when Fund button is pressed
- *   onWithdraw    - called when Withdraw button is pressed (artisan only)
- *   showWithdraw  - show the withdraw button
- *   compact       - smaller version for Home screen
+ * WalletCard shows the wallet balance.
+ * The wallet is not ready yet, so comingLater stays true for now.
+ * It keeps the balance honest and turns fund or withdraw off.
+ * compact gives a slim strip for the home screens.
+ * onPress opens the wallet screen from the strip.
  */
 const WalletCard = ({
-  balance      = 0,
+  balance = 0,
   onFund,
   onWithdraw,
+  onPress,
   showWithdraw = false,
-  compact      = false,
+  compact = false,
+  comingLater = true,
 }) => {
   const [hidden, setHidden] = useState(false)
+  const shownBalance = hidden ? '₦ ****' : formatNaira(balance)
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={onPress || onFund}
+        className="card w-full p-4 flex items-center gap-3 text-left active:scale-[0.99] transition-transform"
+      >
+        <span className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-white" style={{ background: '#0A192F' }}>
+          <Wallet size={18} strokeWidth={1.8} />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-bold text-ink">Wallet</span>
+          <span className="block text-xs text-ink-3 mt-0.5">
+            {comingLater ? 'Comes in a later step. No money can move yet.' : 'Tap to open your wallet'}
+          </span>
+        </span>
+        <span className="text-sm font-bold text-ink-3 flex-shrink-0">{shownBalance}</span>
+        <span className="text-ink-4 flex-shrink-0"><ChevronRight size={16} /></span>
+      </button>
+    )
+  }
 
   return (
     <div
@@ -59,44 +51,53 @@ const WalletCard = ({
         boxShadow: '0 8px 24px rgba(10,25,47,0.3)',
       }}
     >
-      {/* Label + hide toggle */}
       <div className="flex items-center justify-between mb-2">
         <p className="text-xs font-semibold text-white/60 uppercase tracking-wider">
           Wallet Balance
         </p>
-        <button
-          onClick={() => setHidden((h) => !h)}
-          className="text-white/50 hover:text-white/80 transition-colors"
-        >
-          <IconEye off={hidden} />
-        </button>
+        {comingLater && (
+          <span className="text-2xs font-bold px-2 py-1 rounded-full" style={{ background: '#F5A623', color: '#0A192F' }}>
+            Coming later
+          </span>
+        )}
       </div>
 
-      {/* Balance */}
-      <p
-        className="font-bold text-white mb-4"
-        style={{ fontSize: compact ? '1.6rem' : '2rem', letterSpacing: '-0.02em' }}
+      <button
+        type="button"
+        onClick={() => setHidden((h) => !h)}
+        className="font-bold text-white mb-1 text-left"
+        style={{ fontSize: '2rem', letterSpacing: '-0.02em' }}
+        aria-label="Show or hide balance"
       >
-        {hidden ? 'N ****' : formatNaira(balance)}
-      </p>
+        {shownBalance}
+      </button>
 
-      {/* Action buttons */}
+      {comingLater && (
+        <p className="text-xs text-white/60 mb-4">
+          The wallet is not open yet. This balance cannot be spent or withdrawn.
+        </p>
+      )}
+
       <div className="flex gap-2">
         <button
-          onClick={onFund}
-          className="flex-1 flex items-center justify-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition-all rounded-full py-2 text-sm font-bold text-white"
+          type="button"
+          onClick={comingLater ? undefined : onFund}
+          disabled={comingLater}
+          className="flex-1 flex items-center justify-center gap-1.5 bg-white/15 rounded-full py-2.5 text-sm font-bold text-white disabled:opacity-50"
         >
-          <IconPlus />
-          Fund Wallet
+          <Plus size={16} strokeWidth={2.5} />
+          {comingLater ? 'Fund Wallet Later' : 'Fund Wallet'}
         </button>
 
         {showWithdraw && (
           <button
-            onClick={onWithdraw}
-            className="flex-1 flex items-center justify-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition-all rounded-full py-2 text-sm font-bold text-white"
+            type="button"
+            onClick={comingLater ? undefined : onWithdraw}
+            disabled={comingLater}
+            className="flex-1 flex items-center justify-center gap-1.5 bg-white/15 rounded-full py-2.5 text-sm font-bold text-white disabled:opacity-50"
           >
-            <IconArrowUp />
-            Withdraw
+            <ArrowUp size={16} strokeWidth={2.5} />
+            {comingLater ? 'Withdraw Later' : 'Withdraw'}
           </button>
         )}
       </div>

@@ -31,13 +31,15 @@ const PageHeader = ({
   dark        = false,
   noBorder    = false,
 }) => {
-  const { goView } = useApp()
+  const { goView, goBack, VIEWS } = useApp()
 
   const handleBack = () => {
     if (typeof onBack === 'function') {
       onBack()
     } else if (backView) {
       goView(backView)
+    } else {
+      goBack(VIEWS.HOME)
     }
   }
 
@@ -58,7 +60,7 @@ const PageHeader = ({
         {onBack !== undefined && (
           <button
             onClick={handleBack}
-            className={`w-9 h-9 flex items-center justify-center rounded-full flex-shrink-0 transition-colors ${iconColor} hover:bg-black/5 active:bg-black/10`}
+            className={`w-11 h-11 flex items-center justify-center rounded-full flex-shrink-0 transition-colors ${iconColor} hover:bg-black/5 active:bg-black/10`}
             aria-label="Go back"
           >
             <IconBack />

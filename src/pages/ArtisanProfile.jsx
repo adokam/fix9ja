@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import AppShell from '../components/layout/AppShell'
 import PageHeader from '../components/layout/PageHeader'
 import Avatar from '../components/ui/Avatar'
@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext'
 import { COMING_NEXT_MESSAGE } from '../lib/comingNext'
 import { formatDate, formatNaira } from '../utils/format'
 import toast from 'react-hot-toast'
+import { fetchApprovedProviderById } from '../supabase/profiles'
 
 // =============================================
 // ICONS
@@ -56,6 +57,10 @@ const StarRating = ({ rating = 0, count = 0, size = 'md' }) => {
   const stars = Math.round(rating)
   const iconSize = size === 'lg' ? 20 : 16
 
+  if (count === 0) {
+    return <p className="text-sm font-semibold text-brand">New on Fix9ja. No reviews yet.</p>
+  }
+
   return (
     <div className="flex items-center gap-1.5">
       <div className="flex items-center gap-0.5">
@@ -88,15 +93,33 @@ const ArtisanProfile = () => {
   const { goView, VIEWS, viewParams } = useApp()
   const { currentUser, userProfile }  = useAuth()
 
-  const provider    = viewParams?.provider
-  const jobs        = []
+  const [loadedProvider, setLoadedProvider] = useState(null)
+  const [loadingProvider, setLoadingProvider] = useState(false)
+  const provider = viewParams?.provider || loadedProvider
+  const jobs = []
+
+  // A shared link or a refresh carries only the id. Load the profile.
+  useEffect(() => {
+    if (viewParams?.provider || !viewParams?.providerId) return
+    let alive = true
+    setLoadingProvider(true)
+    fetchApprovedProviderById(viewParams.providerId)
+      .then((row) => { if (alive) setLoadedProvider(row) })
+      .catch(() => { if (alive) setLoadedProvider(null) })
+      .finally(() => { if (alive) setLoadingProvider(false) })
+    return () => { alive = false }
+  }, [viewParams?.provider, viewParams?.providerId])
 
   if (!provider) {
     return (
       <AppShell>
         <PageHeader title="Artisan Profile" onBack={() => goView(VIEWS.SERVICES)} />
-        <div className="flex items-center justify-center py-20">
-          <p className="text-sm text-ink-3">Provider not found.</p>
+        <div className="flex flex-col items-center text-center px-content py-20">
+          <p className="text-base font-bold text-ink mb-1">{loadingProvider ? 'Loading artisan profile' : 'Artisan not found'}</p>
+          <p className="text-sm text-ink-3 mb-5">{loadingProvider ? 'Please wait a moment.' : 'This profile could not be loaded. Browse approved artisans instead.'}</p>
+          <button onClick={() => goView(VIEWS.SERVICES)} className="btn-primary px-6 min-h-[44px]">
+            Browse Artisans
+          </button>
         </div>
       </AppShell>
     )
@@ -109,12 +132,19 @@ const ArtisanProfile = () => {
 
   const handleBook = async () => {
     if (!currentUser || !userProfile) {
-      toast.error('Please sign in first.')
-      goView(VIEWS.AUTH, { tab: 'signin' })
+      goView(VIEWS.AUTH, {
+        tab: 'signin',
+        reason: 'Sign in to book an artisan. Booking opens in a later step.',
+      })
       return
     }
     toast.error(COMING_NEXT_MESSAGE)
   }
+
+  const extraSkills = (provider.skills || []).filter((skill) => skill && skill !== provider.skill)
+  const areaLabel = provider.serviceArea
+    ? (provider.state ? `${provider.serviceArea}, ${provider.state}` : provider.serviceArea)
+    : (provider.state || 'Not specified')
 
   return (
     <AppShell>
@@ -135,21 +165,34 @@ const ArtisanProfile = () => {
             ring={isVerified}
             className="mb-3"
           />
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center justify-center gap-2 mb-1 flex-wrap">
             <h1 className="text-xl font-bold text-ink">{provider.fullName}</h1>
-            {isVerified && <Badge variant="success" size="sm" dot>Verified</Badge>}
+            {isVerified ? (
+              <Badge variant="success" size="sm" dot>Verified</Badge>
+            ) : (
+              <Badge variant="success" size="sm" dot>Approved</Badge>
+            )}
           </div>
           <p className="text-sm text-ink-3 mb-3">
-            {provider.skill} {provider.state ? `· ${provider.state}` : ''}
+            {provider.skill || 'Artisan'}{provider.state ? ` · ${provider.state}` : ''}
           </p>
           <StarRating rating={rating} count={reviewCount} size="lg" />
+          {extraSkills.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 justify-center mt-3">
+              {extraSkills.map((skill) => (
+                <span key={skill} className="text-xs font-semibold text-ink-2 bg-white border border-border rounded-full px-2.5 py-1">
+                  {skill}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Stats row */}
         <div className="grid grid-cols-3 gap-3">
           {[
             { label: 'Jobs Done', value: jobsDone },
-            { label: 'Rating',    value: rating > 0 ? rating.toFixed(1) : '0.0' },
+            { label: 'Rating',    value: reviewCount > 0 && rating > 0 ? rating.toFixed(1) : 'New' },
             { label: 'Reviews',   value: reviewCount },
           ].map((s) => (
             <div key={s.label} className="card p-3 flex flex-col items-center gap-0.5">
@@ -167,7 +210,7 @@ const ArtisanProfile = () => {
               <span className="text-ink-3 flex-shrink-0"><IconMapPin /></span>
               <div>
                 <p className="text-xs text-ink-4">Service Area</p>
-                <p className="text-sm font-semibold text-ink">{provider.serviceArea ? `${provider.serviceArea}, ${provider.state || ''}` : provider.state || 'Not specified'}</p>
+                <p className="text-sm font-semibold text-ink">{areaLabel}</p>
               </div>
             </div>
             <div className="flex items-center gap-2.5">
@@ -183,8 +226,9 @@ const ArtisanProfile = () => {
                 <p className="text-xs text-ink-4">Phone Number</p>
                 <p className="text-sm font-semibold text-ink-3 flex items-center gap-1">
                   <IconLock />
-                  Shared after booking
+                  Shared after a confirmed booking
                 </p>
+                <p className="text-xs text-ink-4 mt-0.5">Booking opens in a later step.</p>
               </div>
             </div>
             <div className="flex items-center gap-2.5">
@@ -200,12 +244,14 @@ const ArtisanProfile = () => {
         </div>
 
         {/* About */}
-        {provider.bio && (
-          <div className="card p-4">
-            <p className="text-sm font-bold text-ink mb-2">About</p>
+        <div className="card p-4">
+          <p className="text-sm font-bold text-ink mb-2">About</p>
+          {provider.bio ? (
             <p className="text-sm text-ink-2 leading-relaxed">{provider.bio}</p>
-          </div>
-        )}
+          ) : (
+            <p className="text-sm text-ink-3">No bio added yet.</p>
+          )}
+        </div>
 
         {/* Job history */}
         <div className="card p-4">
@@ -241,10 +287,15 @@ const ArtisanProfile = () => {
       >
         <button
           onClick={handleBook}
-          className="btn-primary w-full py-4 text-base"
+          className="btn-primary w-full py-4 min-h-[52px] text-base"
         >
           Book {provider.fullName?.split(' ')[0]}
         </button>
+        <p className="text-xs text-ink-3 text-center mt-2">
+          {currentUser && userProfile
+            ? 'Booking opens in a later step. No job is created yet.'
+            : 'Sign in is needed to book. Booking opens in a later step.'}
+        </p>
       </div>
 
     </AppShell>

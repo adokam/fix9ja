@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { requireSupabase } from '../supabase/client'
 import { sanitizeName, sanitizePhone } from '../utils/security'
 import { validateSignUpForm, isValidEmail } from '../utils/validators'
-import { NIGERIAN_STATES } from '../utils/constants'
+import { NIGERIAN_STATES, SUPPORT_HOURS } from '../utils/constants'
 import Spinner from '../components/ui/Spinner'
 import toast from 'react-hot-toast'
 
@@ -43,6 +43,9 @@ const IconBack = () => (
 )
 const IconHome2 = () => (
   <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+)
+const IconCheck2 = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
 )
 const IconHammer2 = () => (
   <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M15 12l-8.5 8.5c-.83.83-2.17.83-3 0a2.12 2.12 0 0 1 0-3L12 9"/><path d="M17.64 15L22 10.64"/><path d="M20.91 11.7l-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.408 5.408 0 0 0-7.43 0L6.5 7.5l3 3"/></svg>
@@ -275,27 +278,35 @@ const SignUpForm = ({ defaultReferral, defaultMode }) => {
         <div>
           <label className="block text-sm font-semibold text-ink-2 mb-1.5">How will you mainly use Fix9ja?</label>
           <div className="flex flex-col gap-3">
-            <button type="button" onClick={() => setMode('homeowner')}
-              className={`w-full flex items-center gap-4 p-4 rounded-md border-2 text-left transition-colors ${mode === 'homeowner' ? 'border-brand bg-green-lt' : 'border-border bg-white'}`}>
+            <button type="button" onClick={() => setMode('homeowner')} aria-pressed={mode === 'homeowner'}
+              className={`w-full flex items-center gap-4 p-4 min-h-[76px] rounded-md border-2 text-left transition-all active:scale-[0.99] ${mode === 'homeowner' ? 'border-brand bg-green-lt shadow-card' : 'border-border bg-white hover:border-brand/40'}`}>
               <div className="w-12 h-12 rounded-md bg-white flex items-center justify-center flex-shrink-0 text-brand border border-brand/20"><IconHome2 /></div>
-              <div>
+              <div className="flex-1 min-w-0">
                 <p className="text-base font-bold text-ink">I need home services</p>
                 <p className="text-sm text-ink-3">Find artisans near you</p>
+                {mode === 'homeowner' && <p className="text-xs font-bold text-brand mt-1">Selected</p>}
               </div>
+              <span className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${mode === 'homeowner' ? 'bg-brand border-brand text-white' : 'border-border text-transparent'}`}>
+                <IconCheck2 />
+              </span>
             </button>
-            <button type="button" onClick={() => setMode('artisan')}
-              className={`w-full flex items-center gap-4 p-4 rounded-md border-2 text-left transition-colors ${mode === 'artisan' ? 'border-amber bg-amber/5' : 'border-border bg-white'}`}>
+            <button type="button" onClick={() => setMode('artisan')} aria-pressed={mode === 'artisan'}
+              className={`w-full flex items-center gap-4 p-4 min-h-[76px] rounded-md border-2 text-left transition-all active:scale-[0.99] ${mode === 'artisan' ? 'border-amber bg-amber/5 shadow-card' : 'border-border bg-white hover:border-amber/60'}`}>
               <div className="w-12 h-12 rounded-md bg-white flex items-center justify-center flex-shrink-0 text-gold border border-amber/20"><IconHammer2 /></div>
-              <div>
+              <div className="flex-1 min-w-0">
                 <p className="text-base font-bold text-ink">I am a skilled worker</p>
                 <p className="text-sm text-ink-3">Set up an artisan profile after sign up</p>
+                {mode === 'artisan' && <p className="text-xs font-bold text-gold-dark mt-1">Selected</p>}
               </div>
+              <span className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${mode === 'artisan' ? 'bg-amber border-amber text-white' : 'border-border text-transparent'}`}>
+                <IconCheck2 />
+              </span>
             </button>
           </div>
           <p className="text-xs text-ink-4 mt-2">One account holds both sides. You can switch mode any time.</p>
         </div>
         <div>
-          <label className="block text-sm font-semibold text-ink-2 mb-1.5">Referral code <span className="font-normal text-ink-4">(optional)</span></label>
+          <label className="block text-sm font-semibold text-ink-2 mb-1.5">Referral code (optional)</label>
           <input type="text" value={form.referralCode} onChange={e => set('referralCode', e.target.value.toUpperCase())}
             placeholder="e.g. FIX-AB12CD"
             className="w-full border border-border rounded-sm px-4 py-3 text-base text-ink placeholder:text-ink-4 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-colors" />
@@ -339,7 +350,7 @@ const Auth = () => {
       {/* Top nav bar */}
       <div className="bg-white border-b border-border">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <button onClick={() => goView(VIEWS.LANDING)} className="flex items-center gap-2 text-ink-3 hover:text-ink-2 transition-colors">
+          <button onClick={() => goView(VIEWS.LANDING)} className="flex items-center gap-2 text-ink-3 hover:text-ink-2 transition-colors min-h-[44px] pr-2">
             <IconBack />
             <span className="text-sm font-semibold hidden sm:block">Back</span>
           </button>
@@ -365,6 +376,15 @@ const Auth = () => {
               </div>
             )}
 
+            {viewParams?.reason && (
+              <div className="rounded-sm p-3 mb-5 flex items-start gap-2" style={{ background: '#FEF9EE', border: '1px solid #fde68a' }}>
+                <span className="w-5 h-5 rounded-full bg-amber/20 text-gold-dark flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <IconCheck2 />
+                </span>
+                <p className="text-sm font-semibold text-ink-2 leading-relaxed">{viewParams.reason}</p>
+              </div>
+            )}
+
             {/* Tab switcher */}
             <div className="flex bg-surface rounded-full p-1 mb-6 border border-border">
               <button onClick={() => setTab('signin')}
@@ -384,6 +404,30 @@ const Auth = () => {
                   <p className="text-sm text-ink-3">Sign in to your Fix9ja account</p>
                 </div>
                 <SignInForm onForgot={() => setShowForgot(true)} />
+                <div className="rounded-md bg-surface border border-border p-4 mt-6">
+                  <p className="text-sm font-bold text-ink mb-3">One account for all of Fix9ja</p>
+                  <ul className="flex flex-col gap-2.5">
+                    {[
+                      'Browse approved artisans any time',
+                      'Home services plus artisan work in one account',
+                      `Support ${SUPPORT_HOURS}`,
+                    ].map((point) => (
+                      <li key={point} className="flex items-center gap-2">
+                        <span className="w-5 h-5 rounded-full bg-green-lt text-brand flex items-center justify-center flex-shrink-0">
+                          <IconCheck2 />
+                        </span>
+                        <span className="text-sm text-ink-2">{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    onClick={() => goView(VIEWS.SERVICES)}
+                    className="text-sm font-bold text-brand hover:underline min-h-[44px] mt-2"
+                  >
+                    Browse artisans without signing in
+                  </button>
+                </div>
                 <p className="text-sm text-ink-3 text-center mt-5">
                   No account yet?{' '}
                   <button onClick={() => setTab('signup')} className="text-brand font-bold hover:underline">Create one free</button>
@@ -395,7 +439,7 @@ const Auth = () => {
                   <h2 className="text-xl font-bold text-ink mb-1">Create your account</h2>
                   <p className="text-sm text-ink-3">Create one account for home services plus artisan work</p>
                 </div>
-                <SignUpForm defaultReferral={viewParams?.referral || ''} defaultMode={viewParams?.mode} />
+                <SignUpForm key={`${viewParams?.mode || 'homeowner'}-${viewParams?.referral || ''}`} defaultReferral={viewParams?.referral || ''} defaultMode={viewParams?.mode} />
                 <p className="text-sm text-ink-3 text-center mt-5">
                   Already have an account?{' '}
                   <button onClick={() => setTab('signin')} className="text-brand font-bold hover:underline">Sign in</button>

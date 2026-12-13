@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { getInitials } from '../../utils/format'
 
 /**
@@ -51,6 +51,12 @@ const Avatar = ({
   const s      = sizes[size] || sizes.md
   const color  = getColor(name)
   const initials = getInitials(name)
+  // A failed image falls back to initials for that address only.
+  // A new address gets a fresh try, so one bad load cannot hide
+  // a photo uploaded later in the same session.
+  const [failedSrc, setFailedSrc] = useState(null)
+  useEffect(() => { setFailedSrc(null) }, [src])
+  const showPhoto = Boolean(src) && failedSrc !== src
 
   return (
     <div className={`relative inline-flex flex-shrink-0 ${className}`}>
@@ -59,14 +65,15 @@ const Avatar = ({
           ${s.outer} rounded-full overflow-hidden flex items-center justify-center
           ${ring ? 'ring-2 ring-brand ring-offset-1' : ''}
         `}
-        style={!src ? { background: color.bg } : {}}
+        style={!showPhoto ? { background: color.bg } : {}}
       >
-        {src ? (
+        {showPhoto ? (
           <img
+            key={src}
             src={src}
             alt={name || 'User'}
             className="w-full h-full object-cover"
-            onError={(e) => { e.target.style.display = 'none' }}
+            onError={() => setFailedSrc(src)}
           />
         ) : (
           <span

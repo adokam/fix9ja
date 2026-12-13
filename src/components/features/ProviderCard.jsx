@@ -19,24 +19,33 @@ const IconChevron = () => (
 /**
  * ProviderCard
  *
- * Displays a single artisan/provider in the Services list.
+ * Displays a single approved artisan in a list.
+ * The top part of the card opens the profile when tapped.
  *
  * Props:
- *   provider     - approved provider from the Supabase public view
- *   onViewProfile - called when View Profile is tapped
- *   onBook        - called when Chat and Book is tapped
+ *   provider      - approved provider from the Supabase public view
+ *   onViewProfile - called when the card or View Profile is tapped
+ *   onBook        - called when Book is tapped
  */
 const ProviderCard = ({ provider, onViewProfile, onBook }) => {
-  const rating      = provider.rating      || 0
-  const reviewCount = provider.reviewCount || 0
-  const jobsDone    = provider.jobsCompleted|| 0
-  const isVerified  = provider.kycStatus   === 'verified'
+  const rating        = provider.rating       || 0
+  const reviewCount   = provider.reviewCount  || 0
+  const jobsDone      = provider.jobsCompleted || 0
+  const isVerified    = provider.kycStatus    === 'verified'
   const distanceLabel = formatDistance(provider.distanceKm)
+  const extraSkills   = (provider.skills || []).filter((s) => s && s !== provider.skill)
+  const areaLabel     = provider.serviceArea
+    ? (provider.state ? `${provider.serviceArea}, ${provider.state}` : provider.serviceArea)
+    : provider.state
 
   return (
-    <div className="card p-4">
-      <div className="flex items-start gap-3 mb-3">
-        {/* Avatar */}
+    <div className="card p-4 hover:shadow-md transition-shadow">
+      <button
+        type="button"
+        onClick={onViewProfile}
+        className="w-full text-left flex items-start gap-3 mb-3"
+        aria-label={`View profile of ${provider.fullName || 'artisan'}`}
+      >
         <Avatar
           name={provider.fullName}
           src={provider.avatarUrl}
@@ -44,30 +53,34 @@ const ProviderCard = ({ provider, onViewProfile, onBook }) => {
           ring={isVerified}
         />
 
-        {/* Info */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
-            <p className="text-base font-bold text-ink truncate">{provider.fullName}</p>
-            {isVerified && (
+        <span className="flex-1 min-w-0 block">
+          <span className="flex items-center gap-1.5 mb-0.5 flex-wrap">
+            <span className="text-base font-bold text-ink truncate">{provider.fullName}</span>
+            {isVerified ? (
               <Badge variant="success" size="sm" dot>Verified</Badge>
+            ) : (
+              <Badge variant="success" size="sm" dot>Approved</Badge>
             )}
-          </div>
+          </span>
 
-          <p className="text-sm text-ink-3 mb-1">
-            {provider.skill} {provider.state ? `· ${provider.state}` : ''}
-          </p>
+          <span className="block text-sm text-ink-3 mb-0.5">
+            {provider.skill || 'Artisan'}{areaLabel ? ` · ${areaLabel}` : ''}
+          </span>
 
-          {/* Rating row */}
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1">
-              <IconStar />
-              <span className="text-xs font-bold text-ink">
-                {rating > 0 ? rating.toFixed(1) : '0.0'}
+          <span className="flex items-center gap-3 flex-wrap">
+            {reviewCount > 0 ? (
+              <span className="flex items-center gap-1">
+                <IconStar />
+                <span className="text-xs font-bold text-ink">
+                  {rating > 0 ? rating.toFixed(1) : '0.0'}
+                </span>
+                <span className="text-xs text-ink-4">
+                  ({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})
+                </span>
               </span>
-              <span className="text-xs text-ink-4">
-                ({reviewCount})
-              </span>
-            </div>
+            ) : (
+              <span className="text-xs font-semibold text-brand">New on Fix9ja</span>
+            )}
             {jobsDone > 0 && (
               <span className="text-xs text-ink-4">
                 {jobsDone} {jobsDone === 1 ? 'job' : 'jobs'} done
@@ -79,22 +92,33 @@ const ProviderCard = ({ provider, onViewProfile, onBook }) => {
                 {distanceLabel}
               </span>
             )}
-          </div>
-        </div>
-      </div>
+          </span>
 
-      {/* Action buttons */}
+          {extraSkills.length > 0 && (
+            <span className="flex flex-wrap gap-1.5 mt-2">
+              {extraSkills.slice(0, 3).map((skill) => (
+                <span key={skill} className="text-2xs font-semibold text-ink-2 bg-surface border border-border rounded-full px-2 py-0.5">
+                  {skill}
+                </span>
+              ))}
+            </span>
+          )}
+        </span>
+      </button>
+
       <div className="flex gap-2">
         <button
+          type="button"
           onClick={onViewProfile}
-          className="flex-1 flex items-center justify-center gap-1 border border-border rounded-full py-2 text-sm font-bold text-ink-2 hover:bg-surface active:scale-95 transition-all"
+          className="flex-1 flex items-center justify-center gap-1 border border-border rounded-full py-2 min-h-[44px] text-sm font-bold text-ink-2 hover:bg-surface active:scale-95 transition-all"
         >
           View Profile
           <IconChevron />
         </button>
         <button
+          type="button"
           onClick={onBook}
-          className="flex-1 btn-primary py-2 text-sm"
+          className="flex-1 btn-primary py-2 min-h-[44px] text-sm"
         >
           Book
         </button>

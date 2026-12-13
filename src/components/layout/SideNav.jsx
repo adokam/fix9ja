@@ -70,6 +70,7 @@ const SideNav = () => {
             <button
               key={tab.label}
               onClick={() => goView(tab.view)}
+              aria-current={active ? 'page' : undefined}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors relative ${
                 active ? 'bg-green-lt text-brand' : 'text-ink-2 hover:bg-surface'
               }`}
@@ -103,9 +104,13 @@ const SideNav = () => {
       {/* User */}
       {userProfile && (
         <div className="p-3 border-t border-border flex items-center gap-2">
-          <div className="w-9 h-9 rounded-full bg-surface flex items-center justify-center text-sm font-bold text-ink-2">
-            {(userProfile.fullName || userProfile.email || '?').charAt(0).toUpperCase()}
-          </div>
+          {userProfile.photoURL ? (
+            <img src={userProfile.photoURL} alt="" className="w-9 h-9 rounded-full object-cover" />
+          ) : (
+            <div className="w-9 h-9 rounded-full bg-surface flex items-center justify-center text-sm font-bold text-ink-2">
+              {(userProfile.fullName || userProfile.email || '?').charAt(0).toUpperCase()}
+            </div>
+          )}
           <div className="flex-1 min-w-0">
             <p className="text-xs font-semibold text-ink truncate">{userProfile.fullName || 'User'}</p>
             <p className="text-2xs text-ink-3 truncate">{userProfile.email}</p>

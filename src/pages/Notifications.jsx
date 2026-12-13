@@ -6,7 +6,6 @@ import { useApp } from '../context/AppContext'
 import { useNotifications } from '../hooks/useNotifications'
 import { formatRelativeTime } from '../utils/format'
 import { Wallet, Landmark, CheckCircle2, XCircle, ClipboardList, Handshake, CreditCard, PartyPopper, Bell, AlertTriangle, BadgeCheck, Zap } from 'lucide-react'
-import ComingNext from '../components/ui/ComingNext'
 
 const NOTIF_ICONS = {
   wallet_funded: Wallet, withdrawal_requested: Landmark, withdrawal_completed: CheckCircle2, withdrawal_failed: XCircle,
@@ -36,18 +35,17 @@ const Notifications = () => {
           </button>
         )}
       />
-      <ComingNext title="Notifications come in the next step" />
 
-      <div className="pb-6">
+      <div className="px-content pt-5 pb-8">
         {notifications.length === 0 ? (
-          <EmptyState icon={<Bell size={28} strokeWidth={1.6} />} title="No notifications yet" message="Notifications come in the next step of the rebuild." />
+          <div className="card"><EmptyState icon={<Bell size={24} strokeWidth={1.6} />} title="No notifications yet" message="Notifications come in the next step of the rebuild." compact /></div>
         ) : (
-          <div className="divide-y divide-border">
+          <div className="card overflow-hidden divide-y divide-border">
             {notifications.map((notif) => {
               const NIcon = NOTIF_ICONS[notif.type] || Bell
               return (
               <button key={notif.id} onClick={() => handleTap(notif)}
-                className={'flex items-start gap-3 px-content py-4 w-full text-left transition-colors hover:bg-surface '+(notif.read?'':'bg-green-lt/50')}>
+                className={'flex items-start gap-3 p-4 w-full text-left transition-colors hover:bg-surface '+(notif.read?'':'bg-green-lt/50')}>
                 <div className="w-9 h-9 rounded-full bg-white border border-border flex items-center justify-center flex-shrink-0 mt-0.5 text-ink-2">
                   <NIcon size={16} strokeWidth={1.8} />
                 </div>

@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react'
 import { Camera, Loader2 } from 'lucide-react'
 import Avatar from '../ui/Avatar'
 import { uploadAvatar } from '../../lib/cloudinary'
-import { updateOwnProfile } from '../../supabase/profiles'
+import { updateOwnProfile, syncOwnProviderPhoto } from '../../supabase/profiles'
 import { useAuth } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
 
@@ -23,6 +23,9 @@ const AvatarUpload = ({ size = 'xl' }) => {
   const inputRef = useRef(null)
   const [uploading, setUploading] = useState(false)
   const [progress,  setProgress]  = useState(0)
+  // Shows the new photo at once. The saved address wins over the
+  // profile in context until the refresh lands.
+  const [localPhoto, setLocalPhoto] = useState(null)
 
   const handleSelect = async (e) => {
     const file = e.target.files?.[0]
@@ -41,15 +44,25 @@ const AvatarUpload = ({ size = 'xl' }) => {
 
     setUploading(true)
     setProgress(0)
+    const preview = URL.createObjectURL(file)
+    setLocalPhoto(preview)
     try {
       const url = await uploadAvatar(currentUser.id, file, setProgress)
-      await updateOwnProfile(currentUser.id, { photoURL: url })
+      const saved = await updateOwnProfile(currentUser.id, { photoURL: url })
+      setLocalPhoto(saved?.photoURL || url)
+      try {
+        await syncOwnProviderPhoto(currentUser.id, url)
+      } catch (syncErr) {
+        console.error('[AvatarUpload] provider photo sync failed', syncErr)
+      }
       await refreshProfile()
       toast.success('Profile photo updated')
     } catch (err) {
+      setLocalPhoto(null)
       console.error('[AvatarUpload]', err)
       toast.error(err?.message || 'Could not upload photo. Please try again.')
     } finally {
+      URL.revokeObjectURL(preview)
       setUploading(false)
       setProgress(0)
     }
@@ -58,7 +71,7 @@ const AvatarUpload = ({ size = 'xl' }) => {
   return (
     <div className="relative inline-flex">
       <Avatar
-        src={userProfile?.photoURL}
+        src={localPhoto || userProfile?.photoURL || userProfile?.avatarUrl}
         name={userProfile?.fullName}
         size={size}
       />

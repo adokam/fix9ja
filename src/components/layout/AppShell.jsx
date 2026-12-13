@@ -25,7 +25,7 @@ const AppShell = ({
       {/* App column: phone width on mobile, wide on desktop */}
       <div className="flex flex-col min-h-screen mx-auto w-full max-w-[480px] lg:max-w-none lg:mx-0 lg:flex-1 relative">
         <main
-          className={`flex-1 overflow-x-hidden ${noPadding ? '' : 'pb-20 lg:pb-8'}`}
+          className={`flex-1 overflow-x-hidden ${noPadding ? '' : 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8'}`}
           style={{ paddingBottom: hideNav ? 0 : undefined }}
         >
           {children}

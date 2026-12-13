@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import AppShell from '../components/layout/AppShell'
 import PageHeader from '../components/layout/PageHeader'
 import Spinner from '../components/ui/Spinner'
+import AvatarUpload from '../components/features/AvatarUpload'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { saveOwnProvider, updateOwnProfile } from '../supabase/profiles'
@@ -63,7 +64,7 @@ const ArtisanOnboarding = () => {
         state,
         serviceArea: serviceArea.trim(),
         yearsExperience: years === '' ? null : Number(years),
-        photoURL: userProfile?.photoURL || null,
+        photoURL: userProfile?.photoURL || userProfile?.avatarUrl || providerProfile?.photoURL || providerProfile?.avatarUrl || null,
       })
       await updateOwnProfile(currentUser.id, { preferredMode: 'artisan' })
       await refreshProfile()
@@ -88,12 +89,22 @@ const ArtisanOnboarding = () => {
     <AppShell>
       <PageHeader title="Artisan Setup" onBack={() => goView(VIEWS.ACCOUNT)} backView={VIEWS.ACCOUNT} />
 
-      <div className="px-content pb-8 flex flex-col gap-4">
+      <div className="px-content pt-2 pb-10 flex flex-col gap-4">
         <div>
           <h2 className="text-lg font-bold text-ink mb-1">Set up your artisan profile</h2>
           <p className="text-sm text-ink-3">
             Homeowners will see this after approval. You can still switch back to homeowner mode any time.
           </p>
+        </div>
+
+        <div className="card p-4 flex items-center gap-4">
+          <AvatarUpload size="lg" />
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-ink">Profile photo</p>
+            <p className="text-xs text-ink-3 mt-0.5">
+              Tap the camera to add or change your photo. Homeowners see it on your artisan profile after approval.
+            </p>
+          </div>
         </div>
 
         {status === 'pending' && (

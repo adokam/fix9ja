@@ -192,7 +192,7 @@ const QuoteSendModal = ({ open, onClose, onSend, loading }) => {
   const youReceive = amountNum - commission
 
   const handleSend = () => {
-    if (!amount || amountNum < 500) { setError('Minimum quote is N500'); return }
+    if (!amount || amountNum < 500) { setError('Minimum quote is ₦500'); return }
     onSend(amountNum, note.trim())
   }
 
@@ -399,6 +399,43 @@ const ChatActive = () => {
     setScheduling(false)
     setShowSchedule(false)
     toast.error(COMING_NEXT_MESSAGE)
+  }
+
+  // Jobs and chat open in the next step. Until a real job loads,
+  // show one clear panel instead of a live looking chat box.
+  if (!job) {
+    return (
+      <div className="flex flex-col max-w-[480px] mx-auto min-h-screen" style={{ background: '#F9FAFB' }}>
+        <div className="bg-white border-b border-border" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+          <div className="flex items-center gap-3 px-3 h-14">
+            <button
+              onClick={() => goView(VIEWS.CHAT)}
+              className="w-9 h-9 flex items-center justify-center text-ink-2 hover:bg-surface rounded-full transition-colors"
+              aria-label="Back to chats"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+            </button>
+            <p className="text-sm font-bold text-ink">Chat</p>
+          </div>
+        </div>
+        <div className="px-content pt-6 pb-8">
+          <div className="card p-6 text-center">
+            <span className="w-12 h-12 rounded-full bg-surface flex items-center justify-center mx-auto mb-3 text-ink-3">
+              <MessageCircle size={24} strokeWidth={1.6} />
+            </span>
+            <h2 className="text-base font-bold text-ink mb-1">Chat comes in the next step</h2>
+            <p className="text-sm text-ink-3 leading-relaxed mb-5">
+              There is no job chat to open yet. Chats open with bookings in the next step.
+            </p>
+            <button onClick={() => goView(VIEWS.CHAT)} className="btn-primary w-full py-3.5">
+              Back to Chats
+            </button>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (

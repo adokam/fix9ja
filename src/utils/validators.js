@@ -8,14 +8,14 @@ export const isValidFullName = (n) => { if(!n) return false; return n.trim().len
 export const isValidAccountNumber = (a) => { if(!a) return false; return /^\d{10}$/.test(a.replace(/\s/g,'')) }
 export const isValidWithdrawalAmount = (amount, balance) => {
   const n = parseFloat(amount); if(isNaN(n)) return {valid:false,error:'Enter a valid amount'}
-  if(n<2000) return {valid:false,error:'Minimum withdrawal is N2,000'}
-  if(n>200000) return {valid:false,error:'Maximum withdrawal per day is N200,000'}
+  if(n<2000) return {valid:false,error:'Minimum withdrawal is ₦2,000'}
+  if(n>200000) return {valid:false,error:'Maximum withdrawal per day is ₦200,000'}
   if(n>balance) return {valid:false,error:'Insufficient wallet balance'}
   return {valid:true,error:null}
 }
 export const isValidFundingAmount = (amount) => {
   const n = parseFloat(amount); if(isNaN(n)) return {valid:false,error:'Enter a valid amount'}
-  if(n<100) return {valid:false,error:'Minimum funding amount is N100'}
+  if(n<100) return {valid:false,error:'Minimum funding amount is ₦100'}
   return {valid:true,error:null}
 }
 export const validateSignUpForm = ({fullName,phone,email,password,confirmPassword}) => {
@@ -27,4 +27,4 @@ export const validateSignUpForm = ({fullName,phone,email,password,confirmPasswor
   if(!passwordsMatch(password,confirmPassword)) errors.confirmPassword = 'Passwords do not match'
   return errors
 }
-export const isValidQuoteAmount = (a) => { const n=parseFloat(a); if(isNaN(n)||n<=0) return {valid:false,error:'Enter a valid amount'}; if(n<500) return {valid:false,error:'Minimum job amount is N500'}; return {valid:true,error:null} }
+export const isValidQuoteAmount = (a) => { const n=parseFloat(a); if(isNaN(n)||n<=0) return {valid:false,error:'Enter a valid amount'}; if(n<500) return {valid:false,error:'Minimum job amount is ₦500'}; return {valid:true,error:null} }

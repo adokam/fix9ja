@@ -6,6 +6,7 @@ export const KYC_WITHDRAWAL_THRESHOLD = 5000
 export const REFERRAL_BONUS      = 500
 export const SUPPORT_WHATSAPP    = import.meta.env.VITE_SUPPORT_WHATSAPP || '2349161366544'
 export const SUPPORT_EMAIL       = 'info@fix9ja.com'
+export const SUPPORT_HOURS       = 'Mon to Sat, 8am to 8pm'
 
 export const NIGERIAN_STATES = ['FCT - Abuja','Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara']
 export const ARTISAN_SKILLS  = ['Electrician','Plumber','House Cleaner','Carpenter','Painter','Tiler / Floor Layer','AC Technician','Generator Repair','Welder / Fabricator','Mason / Bricklayer','Fumigator','Security Guard','Cook / Chef','Phone Repair','Other']

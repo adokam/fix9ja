@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from './AuthContext'
 import { updateOwnProfile } from '../supabase/profiles'
@@ -11,29 +12,85 @@ export const VIEWS = {
   WALLET:'wallet', BILLS:'bills', ACCOUNT:'account', NOTIFICATIONS:'notifications',
   ARTISAN_ONBOARDING:'artisan_onboarding',
   BOOKINGS:'bookings', ARTISAN_JOBS:'artisan_jobs', REFERRAL:'referral', KYC:'kyc',
-  // Legal info pages. Reachable from the account screen plus landing footer.
   TERMS:'terms', PRIVACY:'privacy', HOW_IT_WORKS:'how_it_works', ABOUT:'about', CONTACT:'contact',
 }
 
 export const MODES = { HOMEOWNER:'homeowner', ARTISAN:'artisan' }
 
-// Views considered "root". Pressing back at one of these prompts the
-// user to press back again to exit the app instead of leaving immediately.
-const ROOT_VIEWS = new Set(['home','artisan_home','landing','splash'])
-const NAV_STORAGE_KEY  = 'fix9ja:navigation'
-const MODE_STORAGE_KEY = 'fix9ja:mode'
+// One real web address for every screen. Pages can be shared, bookmarked
+// and refreshed. Browser back behaves like a normal website.
+export const VIEW_ROUTES = {
+  [VIEWS.SPLASH]: '/',
+  [VIEWS.LANDING]: '/',
+  [VIEWS.HOME]: '/home',
+  [VIEWS.ARTISAN_HOME]: '/artisan-home',
+  [VIEWS.ARTISAN_ONBOARDING]: '/artisan-setup',
+  [VIEWS.SERVICES]: '/services',
+  [VIEWS.BOOKINGS]: '/bookings',
+  [VIEWS.ARTISAN_JOBS]: '/jobs',
+  [VIEWS.CHAT]: '/chats',
+  [VIEWS.WALLET]: '/wallet',
+  [VIEWS.BILLS]: '/bills',
+  [VIEWS.ACCOUNT]: '/account',
+  [VIEWS.NOTIFICATIONS]: '/notifications',
+  [VIEWS.REFERRAL]: '/referral',
+  [VIEWS.KYC]: '/kyc',
+  [VIEWS.HOW_IT_WORKS]: '/how-it-works',
+  [VIEWS.ABOUT]: '/about',
+  [VIEWS.CONTACT]: '/contact',
+  [VIEWS.TERMS]: '/terms',
+  [VIEWS.PRIVACY]: '/privacy',
+}
 
+const PUBLIC_VIEWS = new Set([
+  VIEWS.SPLASH, VIEWS.LANDING, VIEWS.AUTH, VIEWS.SERVICES, VIEWS.ARTISAN_PROFILE,
+  VIEWS.TERMS, VIEWS.PRIVACY, VIEWS.HOW_IT_WORKS, VIEWS.ABOUT, VIEWS.CONTACT,
+])
+
+const MODE_STORAGE_KEY = 'fix9ja:mode'
 const isBrowser = typeof window !== 'undefined'
 
-const getInitialNavigation = () => {
-  if (!isBrowser) return { view: VIEWS.SPLASH, params: {} }
-  try {
-    const saved = JSON.parse(localStorage.getItem(NAV_STORAGE_KEY) || 'null')
-    if (saved?.view && Object.values(VIEWS).includes(saved.view)) {
-      return { view: saved.view, params: saved.params && typeof saved.params === 'object' ? saved.params : {} }
-    }
-  } catch {}
-  return { view: VIEWS.SPLASH, params: {} }
+export const viewFromPath = (pathname) => {
+  if (pathname === '/' || pathname === '') return VIEWS.LANDING
+  if (pathname === '/signin' || pathname === '/signup') return VIEWS.AUTH
+  if (pathname.startsWith('/artisan/')) return VIEWS.ARTISAN_PROFILE
+  if (pathname.startsWith('/chats/')) return VIEWS.CHAT_ACTIVE
+  const entry = Object.entries(VIEW_ROUTES).find(([, route]) => route === pathname)
+  return entry ? entry[0] : null
+}
+
+const pathForView = (viewName, params = {}) => {
+  if (viewName === VIEWS.AUTH) {
+    const tab = params.tab === 'signup' ? 'signup' : 'signin'
+    const search = new URLSearchParams()
+    if (params.mode) search.set('mode', params.mode)
+    if (params.referral) search.set('referral', params.referral)
+    if (params.reason) search.set('reason', params.reason)
+    const query = search.toString()
+    return `/${tab}${query ? `?${query}` : ''}`
+  }
+  if (viewName === VIEWS.ARTISAN_PROFILE) {
+    const id = params.provider?.id || params.providerId || params.id
+    return id ? `/artisan/${encodeURIComponent(id)}` : '/services'
+  }
+  if (viewName === VIEWS.CHAT_ACTIVE) {
+    return params.jobId ? `/chats/${encodeURIComponent(params.jobId)}` : '/chats'
+  }
+  if (viewName === VIEWS.SERVICES) {
+    const search = new URLSearchParams()
+    if (params.skill) search.set('skill', params.skill)
+    if (params.category) search.set('category', params.category)
+    if (params.search) search.set('q', params.search)
+    const query = search.toString()
+    return `/services${query ? `?${query}` : ''}`
+  }
+  if (viewName === VIEWS.BILLS && params.tab) {
+    return `/bills?tab=${encodeURIComponent(params.tab)}`
+  }
+  if (viewName === VIEWS.WALLET && (params.openWithdraw || params.openFund)) {
+    return `/wallet?open=${params.openWithdraw ? 'withdraw' : 'fund'}`
+  }
+  return VIEW_ROUTES[viewName] || '/'
 }
 
 const getInitialMode = () => {
@@ -41,15 +98,8 @@ const getInitialMode = () => {
   try {
     const saved = localStorage.getItem(MODE_STORAGE_KEY)
     if (saved === MODES.ARTISAN || saved === MODES.HOMEOWNER) return saved
-    const savedView = getInitialNavigation().view
-    return [VIEWS.ARTISAN_HOME, VIEWS.ARTISAN_JOBS].includes(savedView) ? MODES.ARTISAN : MODES.HOMEOWNER
   } catch {}
   return MODES.HOMEOWNER
-}
-
-const persistNavigation = (view, params) => {
-  if (!isBrowser || !Object.values(VIEWS).includes(view)) return
-  try { localStorage.setItem(NAV_STORAGE_KEY, JSON.stringify({ view, params: params || {} })) } catch {}
 }
 
 const persistMode = (mode) => {
@@ -59,72 +109,54 @@ const persistMode = (mode) => {
 
 export const AppProvider = ({ children }) => {
   const { currentUser, userProfile, providerProfile, authLoading, profileLoading, refreshProfile } = useAuth()
-  const initialNavigation = useRef(getInitialNavigation())
+  const location = useLocation()
+  const navigate = useNavigate()
 
-  const [currentView, setCurrentView] = useState(initialNavigation.current.view)
   const [currentMode, setCurrentMode] = useState(getInitialMode)
-  const [viewParams,  setViewParams]  = useState(initialNavigation.current.params)
   const [unreadNotifCount, setUnreadNotifCount] = useState(0)
-  const [unreadChatCount,  setUnreadChatCount]  = useState(0)
+  const [unreadChatCount, setUnreadChatCount] = useState(0)
+  // Splash shows once on the root address, then hands over to landing or
+  // the right dashboard. Direct links skip splash completely.
+  const [splashDone, setSplashDone] = useState(() => location.pathname !== '/')
 
-  // In-memory navigation stack so the browser/system back button walks
-  // back through previously-visited views instead of leaving the app.
-  const historyStack = useRef([initialNavigation.current])
-  const exitPromptRef = useRef(false)
+  const routeView = viewFromPath(location.pathname)
+  const currentView = routeView === VIEWS.LANDING && !splashDone ? VIEWS.SPLASH : (routeView || VIEWS.LANDING)
 
-  const applyView = (viewName, params) => {
-    persistNavigation(viewName, params)
-    setViewParams(params); setCurrentView(viewName)
-    window.scrollTo({ top: 0, behavior: 'instant' })
-  }
+  const viewParams = useMemo(() => {
+    const search = new URLSearchParams(location.search)
+    const state = location.state && typeof location.state === 'object' ? location.state : {}
+    const params = { ...state }
+    if (location.pathname === '/signup') params.tab = 'signup'
+    if (location.pathname === '/signin') params.tab = params.tab || 'signin'
+    if (search.get('mode')) params.mode = search.get('mode')
+    if (search.get('referral')) params.referral = search.get('referral')
+    if (search.get('reason')) params.reason = search.get('reason')
+    if (search.get('skill')) params.skill = search.get('skill')
+    if (search.get('category')) params.category = search.get('category')
+    if (search.get('q')) params.search = search.get('q')
+    if (search.get('tab')) params.tab = search.get('tab')
+    if (search.get('open') === 'withdraw') params.openWithdraw = true
+    if (search.get('open') === 'fund') params.openFund = true
+    const artisanMatch = location.pathname.match(/^\/artisan\/(.+)$/)
+    if (artisanMatch) params.providerId = decodeURIComponent(artisanMatch[1])
+    const chatMatch = location.pathname.match(/^\/chats\/(.+)$/)
+    if (chatMatch) params.jobId = decodeURIComponent(chatMatch[1])
+    return params
+  }, [location.pathname, location.search, location.state])
 
-  const goView = useCallback((viewName, params = {}) => {
-    const top = historyStack.current[historyStack.current.length - 1]
-    // Root views (home, landing, etc.) become the new base of the stack.
-    // This guarantees pressing back at a root triggers the "exit" prompt
-    // instead of popping back into the splash / previous root.
-    if (ROOT_VIEWS.has(viewName)) {
-      historyStack.current = [{ view: viewName, params }]
-      try { window.history.replaceState({ idx: 0 }, '') } catch {}
-    } else if (!top || top.view !== viewName) {
-      historyStack.current.push({ view: viewName, params })
-      try { window.history.pushState({ idx: historyStack.current.length - 1 }, '') } catch {}
-    } else {
-      historyStack.current[historyStack.current.length - 1] = { view: viewName, params }
-    }
-    exitPromptRef.current = false
-    applyView(viewName, params)
-  }, [])
+  const goView = useCallback((viewName, params = {}, options = {}) => {
+    if (viewName === VIEWS.LANDING || viewName === VIEWS.SPLASH) setSplashDone(true)
+    const path = pathForView(viewName, params)
+    const samePlace = path === `${location.pathname}${location.search}`
+    navigate(path, { replace: Boolean(options.replace) || samePlace, state: params })
+    if (!options.keepScroll) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [navigate, location.pathname, location.search])
 
-  // Seed one history entry so the first back press has something to pop.
-  useEffect(() => {
-    try { window.history.replaceState({ idx: 0 }, '') } catch {}
-    const onPop = () => {
-      const stack = historyStack.current
-      if (stack.length > 1) {
-        stack.pop()
-        const prev = stack[stack.length - 1]
-        applyView(prev.view, prev.params)
-        return
-      }
-      // At a root view. Require a second back press to exit.
-      const top = stack[0]
-      if (top && ROOT_VIEWS.has(top.view)) {
-        if (!exitPromptRef.current) {
-          exitPromptRef.current = true
-          toast('Press back again to exit', { duration: 2000 })
-          try { window.history.pushState({ idx: 0 }, '') } catch {}
-          setTimeout(() => { exitPromptRef.current = false }, 2000)
-        }
-      }
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const goBack = useCallback((fallbackView = VIEWS.HOME) => {
+    if (window.history.length > 1) navigate(-1)
+    else goView(fallbackView, {}, { replace: true })
+  }, [navigate, goView])
 
-  // Hydrate the local mode from the persisted profile whenever it changes
-  // (e.g. login, fresh page load, profile-doc update from another device).
   useEffect(() => {
     const profileMode = userProfile?.activeMode || userProfile?.preferredMode
     if (profileMode && profileMode !== currentMode) {
@@ -134,25 +166,30 @@ export const AppProvider = ({ children }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userProfile?.activeMode, userProfile?.preferredMode])
 
-  // On a fresh browser refresh, keep the user on their last in-app page
-  // instead of letting Splash route them back to a dashboard.
+  // Auth guard. Guests stay on public pages. A signed in user who opens
+  // sign in or sign up goes to the right dashboard.
   useEffect(() => {
     if (authLoading) return
-    if (!currentUser && ![VIEWS.SPLASH, VIEWS.LANDING, VIEWS.AUTH, VIEWS.SERVICES, VIEWS.ARTISAN_PROFILE, VIEWS.TERMS, VIEWS.PRIVACY, VIEWS.HOW_IT_WORKS, VIEWS.ABOUT, VIEWS.CONTACT].includes(currentView)) {
-      goView(VIEWS.LANDING)
+    if (!currentUser && routeView && !PUBLIC_VIEWS.has(routeView)) {
+      navigate('/signin?reason=' + encodeURIComponent('Sign in to continue.'), { replace: true })
+      return
     }
-  }, [authLoading, currentUser, currentView, goView])
+    if (currentUser && routeView === VIEWS.AUTH && !profileLoading && userProfile) {
+      const wantsArtisan = userProfile.activeMode === MODES.ARTISAN || userProfile.preferredMode === MODES.ARTISAN
+      const target = wantsArtisan
+        ? (providerProfile ? '/artisan-home' : '/artisan-setup')
+        : '/home'
+      navigate(target, { replace: true })
+    }
+  }, [authLoading, profileLoading, currentUser, userProfile, providerProfile, routeView, navigate])
 
   useEffect(() => {
     if (authLoading || profileLoading || !currentUser || !userProfile) return
-    if (!providerProfile && [VIEWS.ARTISAN_HOME, VIEWS.ARTISAN_JOBS].includes(currentView)) {
-      goView(VIEWS.ARTISAN_ONBOARDING)
+    if (!providerProfile && [VIEWS.ARTISAN_HOME, VIEWS.ARTISAN_JOBS].includes(routeView)) {
+      navigate('/artisan-setup', { replace: true })
     }
-  }, [authLoading, profileLoading, currentUser, userProfile, providerProfile, currentView, goView])
+  }, [authLoading, profileLoading, currentUser, userProfile, providerProfile, routeView, navigate])
 
-  // Switch between the homeowner dashboard plus the artisan dashboard.
-  // Artisan mode needs a provider profile first. Without one, the user
-  // goes to artisan setup instead of a broken dashboard.
   const switchMode = useCallback(async (mode, options = {}) => {
     if (mode !== MODES.HOMEOWNER && mode !== MODES.ARTISAN) return
     if (mode === MODES.ARTISAN && !providerProfile && !options.providerReady) {
@@ -174,7 +211,11 @@ export const AppProvider = ({ children }) => {
     }
   }, [goView, currentUser, providerProfile, refreshProfile])
 
-  const value = { currentView, currentMode, viewParams, unreadNotifCount, unreadChatCount, setUnreadNotifCount, setUnreadChatCount, goView, switchMode, VIEWS, MODES }
+  const value = {
+    currentView, currentMode, viewParams,
+    unreadNotifCount, unreadChatCount, setUnreadNotifCount, setUnreadChatCount,
+    goView, goBack, switchMode, VIEWS, MODES, isUnknownRoute: routeView === null,
+  }
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }
 

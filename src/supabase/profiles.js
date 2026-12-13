@@ -20,6 +20,7 @@ export const mapProfile = (row) => {
     referralCode: row.referral_code || '',
     referredBy: row.referred_by || null,
     photoURL: row.photo_url || null,
+    avatarUrl: row.photo_url || null,
     virtualAccount: null,
     createdAt: row.created_at || null,
     updatedAt: row.updated_at || null,
@@ -81,6 +82,7 @@ export const updateOwnProfile = async (userId, fields) => {
   if (fields.phone !== undefined) allowed.phone = fields.phone
   if (fields.state !== undefined) allowed.state = fields.state
   if (fields.photoURL !== undefined) allowed.photo_url = fields.photoURL
+  if (fields.avatarUrl !== undefined) allowed.photo_url = fields.avatarUrl
   if (fields.activeMode !== undefined) allowed.active_mode = fields.activeMode
   if (fields.preferredMode !== undefined) allowed.preferred_mode = fields.preferredMode
 
@@ -106,7 +108,7 @@ export const saveOwnProvider = async (userId, fields) => {
     state: fields.state || null,
     service_area: fields.serviceArea || null,
     years_experience: fields.yearsExperience ?? null,
-    photo_url: fields.photoURL || null,
+    photo_url: fields.photoURL || fields.avatarUrl || null,
   }
   const { data, error } = await client
     .from('providers')
@@ -127,4 +129,29 @@ export const fetchApprovedProviders = async () => {
     .order('jobs_completed', { ascending: false })
   if (error) throw error
   return (data || []).map(mapProvider)
+}
+
+// Keeps the provider photo in step with the profile photo.
+// The public list reads the provider photo first, so a new profile
+// photo must land here too or the old photo keeps showing.
+// No provider row yet means zero rows change. That is fine.
+export const syncOwnProviderPhoto = async (userId, photoURL) => {
+  const client = requireSupabase()
+  const { error } = await client
+    .from('providers')
+    .update({ photo_url: photoURL || null })
+    .eq('id', userId)
+  if (error) throw error
+}
+
+// One approved provider by id, for shared profile links and refresh.
+export const fetchApprovedProviderById = async (id) => {
+  const client = requireSupabase()
+  const { data, error } = await client
+    .from('public_providers')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle()
+  if (error) throw error
+  return data ? mapProvider(data) : null
 }
