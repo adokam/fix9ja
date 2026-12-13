@@ -140,7 +140,7 @@ const Landing = () => {
   const categories = Object.entries(SERVICE_CATEGORIES_GROUPED)
 
   return (
-    <div className="min-h-screen bg-white font-sans overflow-x-hidden">
+    <div className="min-h-screen bg-white font-sans overflow-x-clip">
 
       {/* Top contact bar, desktop only */}
       <div className="hidden md:block bg-navy text-white/70 text-xs">
