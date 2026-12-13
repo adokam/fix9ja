@@ -11,8 +11,7 @@ import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { useChat } from '../hooks/useChat'
 import { useJob } from '../hooks/useJob'
-import { subscribeToJob, scheduleAppointment } from '../firebase/db'
-import { subscribeToJobDispute } from '../firebase/db'
+import { COMING_NEXT_MESSAGE } from '../lib/comingNext'
 import { formatNaira, formatDate, formatTime } from '../utils/format'
 import { JOB_STATUS, DISPUTE_REASONS, SUPPORT_WHATSAPP } from '../utils/constants'
 import { Scale, MessageCircle } from 'lucide-react'
@@ -304,8 +303,8 @@ const ChatActive = () => {
   const jobId    = viewParams?.jobId
   const provider = viewParams?.provider
 
-  const [job,           setJob]           = useState(null)
-  const [dispute,       setDispute]       = useState(null)
+  const [job]           = useState(null)
+  const [dispute]       = useState(null)
   const [inputText,     setInputText]     = useState('')
   const [recordingMode, setRecordingMode] = useState(false)
   const [showQuote,     setShowQuote]     = useState(false)
@@ -327,20 +326,6 @@ const ChatActive = () => {
     submitQuote, acceptQuote, payForJob,
     confirmComplete, openDispute, loading: jobLoading,
   } = useJob()
-
-  // Subscribe to job updates
-  useEffect(() => {
-    if (!jobId) return
-    const unsub = subscribeToJob(jobId, setJob)
-    return unsub
-  }, [jobId])
-
-  // Subscribe to the latest dispute for this job (if any).
-  useEffect(() => {
-    if (!jobId) return
-    const unsub = subscribeToJobDispute(jobId, setDispute, () => setDispute(null))
-    return unsub
-  }, [jobId])
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -409,33 +394,17 @@ const ChatActive = () => {
     }
   }
 
-  // Schedule (or reschedule) the appointment. Writes to Firestore directly —
-  // this is a frontend-only field that both parties subscribe to via the job
-  // doc — and drops a system message into the chat so the other party sees it.
-  const handleScheduleConfirm = async (iso) => {
-    if (!jobId || !currentUser?.uid) return
-    setScheduling(true)
-    try {
-      await scheduleAppointment(jobId, iso, currentUser.uid)
-      const d = new Date(iso)
-      const label = `${formatDate(d)} at ${formatTime(d)}`
-      await sendSystemMessage(
-        `Appointment ${job?.scheduledAt ? 'rescheduled' : 'scheduled'} for ${label}`
-      )
-      toast.success('Appointment set')
-      setShowSchedule(false)
-    } catch (err) {
-      console.error('[handleScheduleConfirm] failed', err)
-      toast.error('Could not save appointment. Try again.')
-    } finally {
-      setScheduling(false)
-    }
+  // Appointment scheduling comes with jobs plus chat in a later step.
+  const handleScheduleConfirm = async () => {
+    setScheduling(false)
+    setShowSchedule(false)
+    toast.error(COMING_NEXT_MESSAGE)
   }
 
   return (
     <div
       className="flex flex-col max-w-[480px] mx-auto"
-      style={{ height: '100dvh', height: '100vh', background: '#F9FAFB' }}
+      style={{ height: '100dvh', background: '#F9FAFB' }}
     >
       {/* Header */}
       <div
@@ -471,7 +440,7 @@ const ChatActive = () => {
               </button>
             )}
 
-            {/* Unified actions menu — collects every action available to the
+            {/* Unified actions menu. Collects every action available to the
                 current user for the current job state. The dots button only
                 renders if at least one action is available. */}
             {(() => {
@@ -545,7 +514,7 @@ const ChatActive = () => {
           />
         )}
 
-        {/* Dispute banner — shows whenever the job is disputed or resolved.
+        {/* Dispute banner. Shows whenever the job is disputed or resolved.
             Read-only: chat stays visible but the input is locked below. */}
         {job && [JOB_STATUS.DISPUTED, JOB_STATUS.RESOLVED].includes(job.status) && (
           <DisputeBanner job={job} dispute={dispute} />
@@ -579,7 +548,7 @@ const ChatActive = () => {
             <MessageBubble
               key={msg.id}
               message={msg}
-              isSent={msg.senderId === currentUser?.uid}
+              isSent={msg.senderId === currentUser?.id}
               onAcceptPay={isActiveQuote ? handleAcceptQuote : null}
             />
           )

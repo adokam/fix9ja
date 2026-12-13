@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react'
 import { Camera, Loader2 } from 'lucide-react'
 import Avatar from '../ui/Avatar'
-import { uploadAvatar } from '../../firebase/cloudinary'
-import { updateUser } from '../../firebase/db'
+import { uploadAvatar } from '../../lib/cloudinary'
+import { updateOwnProfile } from '../../supabase/profiles'
 import { useAuth } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
 
@@ -10,16 +10,16 @@ const MAX_BYTES        = 5 * 1024 * 1024   // 5 MB
 const ALLOWED_MIME     = ['image/jpeg', 'image/png', 'image/webp']
 
 /**
- * AvatarUpload — displays the current user's avatar with a small camera
+ * AvatarUpload displays the current user's avatar with a small camera
  * badge. Tapping the badge opens the system file picker; the selected
  * image is uploaded to Cloudinary via `uploadAvatar` and the
- * resulting URL is saved to the user document as `photoURL`.
+ * resulting URL is saved to the profile row as photo_url.
  *
  * The component is intentionally self-contained so it can be dropped into
  * any screen (Account, KYC, onboarding) without extra wiring.
  */
 const AvatarUpload = ({ size = 'xl' }) => {
-  const { currentUser, userProfile } = useAuth()
+  const { currentUser, userProfile, refreshProfile } = useAuth()
   const inputRef = useRef(null)
   const [uploading, setUploading] = useState(false)
   const [progress,  setProgress]  = useState(0)
@@ -31,7 +31,7 @@ const AvatarUpload = ({ size = 'xl' }) => {
     if (!file || !currentUser) return
 
     if (!ALLOWED_MIME.includes(file.type)) {
-      toast.error('Please choose a JPG, PNG or WebP image.')
+      toast.error('Please choose a JPG or PNG or WebP image.')
       return
     }
     if (file.size > MAX_BYTES) {
@@ -42,8 +42,9 @@ const AvatarUpload = ({ size = 'xl' }) => {
     setUploading(true)
     setProgress(0)
     try {
-      const url = await uploadAvatar(currentUser.uid, file, setProgress)
-      await updateUser(currentUser.uid, { photoURL: url })
+      const url = await uploadAvatar(currentUser.id, file, setProgress)
+      await updateOwnProfile(currentUser.id, { photoURL: url })
+      await refreshProfile()
       toast.success('Profile photo updated')
     } catch (err) {
       console.error('[AvatarUpload]', err)

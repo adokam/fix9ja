@@ -13,6 +13,7 @@ import { useApp } from '../context/AppContext'
 import { formatNaira } from '../utils/format'
 import { isValidWithdrawalAmount, isValidAccountNumber } from '../utils/validators'
 import { NIGERIAN_BANKS } from '../utils/banks'
+import ComingNext from '../components/ui/ComingNext'
 
 // =============================================
 // FUND WALLET MODAL
@@ -330,8 +331,9 @@ const Wallet = () => {
   return (
     <AppShell>
       <PageHeader title="Wallet" dark noBorder />
+      <ComingNext title="Wallet comes in the next step" />
 
-      {/* Balance section — flush with the dark header, full width, no rounded
+      {/* Balance section. Flush with the dark header. Full width. No rounded
           corners so no surface color peeks through at the edges. */}
       <div
         className="text-white w-full"

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React from 'react'
 import AppShell from '../components/layout/AppShell'
 import WalletCard from '../components/features/WalletCard'
 import { JobStatusBadge } from '../components/ui/Badge'
@@ -9,7 +9,6 @@ import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { useWallet } from '../hooks/useWallet'
 import { useNotifications } from '../hooks/useNotifications'
-import { subscribeToUserJobs } from '../firebase/db'
 import { getGreeting, getFirstName, formatRelativeTime } from '../utils/format'
 import { JOB_STATUS } from '../utils/constants'
 import { Zap, Wrench, Snowflake, Sparkles, Smartphone, Wifi, Lightbulb, Tv, ClipboardList, MessageSquare } from 'lucide-react'
@@ -71,13 +70,14 @@ const ACTIVE_STATUSES = [
 // HOMEOWNER DASHBOARD
 // =============================================
 const Home = () => {
-  const { userProfile, currentUser }    = useAuth()
+  const { userProfile }    = useAuth()
   const { goView, VIEWS }               = useApp()
   const { balance }                     = useWallet()
   const { unreadCount }                 = useNotifications()
 
-  const [jobs,        setJobs]        = useState([])
-  const [jobsLoading, setJobsLoading] = useState(true)
+  // Jobs come in a later step. The booking section shows an empty state.
+  const jobs = []
+  const jobsLoading = false
 
   const firstName = getFirstName(userProfile?.fullName)
   const greeting  = getGreeting()
@@ -86,16 +86,6 @@ const Home = () => {
   const activeJobs  = jobs.filter((j) => ACTIVE_STATUSES.includes(j.status))
   // Recent chats: only jobs that actually have an artisan assigned
   const recentChats = jobs.filter((j) => j.artisanId).slice(0, 3)
-
-  useEffect(() => {
-    if (!currentUser) return
-    const unsub = subscribeToUserJobs(
-      currentUser.uid,
-      (data) => { setJobs(data); setJobsLoading(false) },
-      () => { setJobsLoading(false) }, // on error: drop skeleton, show empty state
-    )
-    return unsub
-  }, [currentUser])
 
   return (
     <AppShell>
@@ -172,7 +162,7 @@ const Home = () => {
               <span className="w-10 h-10 rounded-full bg-surface flex items-center justify-center text-ink-3"><ClipboardList size={20} /></span>
               <div>
                 <p className="text-sm font-bold text-ink">No active bookings</p>
-                <p className="text-xs text-ink-3 mt-0.5">Book an artisan to get started</p>
+                <p className="text-xs text-ink-3 mt-0.5">Booking comes in the next step. You can browse artisans now.</p>
               </div>
             </div>
           ) : (

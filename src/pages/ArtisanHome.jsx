@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { Inbox } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import WalletCard from '../components/features/WalletCard'
@@ -12,7 +12,7 @@ import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { useWallet } from '../hooks/useWallet'
 import { useNotifications } from '../hooks/useNotifications'
-import { subscribeToArtisanJobs, updateJob } from '../firebase/db'
+import { COMING_NEXT_MESSAGE } from '../lib/comingNext'
 import { getGreeting, getFirstName, formatNaira, formatRelativeTime } from '../utils/format'
 import { JOB_STATUS, KYC_STATUS } from '../utils/constants'
 import toast from 'react-hot-toast'
@@ -140,14 +140,15 @@ const JobRequestCard = ({ job, onAccept, onDecline, accepting }) => {
 // ARTISAN DASHBOARD
 // =============================================
 const ArtisanHome = () => {
-  const { userProfile, currentUser, isKycVerified } = useAuth()
+  const { userProfile, providerProfile, isKycVerified } = useAuth()
   const { goView, VIEWS, switchMode, MODES }        = useApp()
   const { balance, totalEarned }                    = useWallet()
   const { unreadCount }                             = useNotifications()
 
-  const [jobs,         setJobs]         = useState([])
-  const [jobsLoading,  setJobsLoading]  = useState(true)
-  const [accepting,    setAccepting]    = useState(null)
+  // Jobs come in a later step. Requests show an empty state for now.
+  const jobs = []
+  const jobsLoading = false
+  const [accepting]    = useState(null)
   const [showSwitch,   setShowSwitch]   = useState(false)
 
   const firstName    = getFirstName(userProfile?.fullName)
@@ -159,46 +160,14 @@ const ArtisanHome = () => {
   // Open job requests (status === 'open', artisan not yet assigned)
   const openRequests = jobs.filter((j) => j.status === JOB_STATUS.OPEN && !j.artisanId)
   // Active jobs (already accepted)
-  const activeJobs   = jobs.filter((j) => j.artisanId === currentUser?.uid && j.status !== JOB_STATUS.COMPLETED && j.status !== JOB_STATUS.OPEN)
+  const activeJobs   = jobs.filter((j) => j.status !== JOB_STATUS.COMPLETED && j.status !== JOB_STATUS.OPEN)
 
-  useEffect(() => {
-    if (!currentUser) return
-    // Subscribe to jobs in the artisan's skill/state area.
-    // An error handler is required — without it a missing Firestore
-    // composite index would leave the UI stuck on the skeleton forever.
-    const unsub = subscribeToArtisanJobs(
-      currentUser.uid,
-      (data) => { setJobs(data); setJobsLoading(false) },
-      ()      => { setJobsLoading(false) },
-    )
-    return unsub
-  }, [currentUser])
-
-  const handleAccept = async (jobId) => {
-    setAccepting(jobId)
-    try {
-      await updateJob(jobId, {
-        artisanId:    currentUser.uid,
-        artisanName:  userProfile?.fullName,
-        artisanSkill: userProfile?.skill,
-        status:       JOB_STATUS.QUOTED,
-      })
-      toast.success('Job accepted! Chat with the homeowner to send your quote.')
-      goView(VIEWS.CHAT_ACTIVE, { jobId })
-    } catch {
-      toast.error('Could not accept this job. Please try again.')
-    } finally {
-      setAccepting(null)
-    }
+  const handleAccept = async () => {
+    toast.error(COMING_NEXT_MESSAGE)
   }
 
-  const handleDecline = async (jobId) => {
-    try {
-      await updateJob(jobId, { [`declinedBy.${currentUser.uid}`]: true })
-      toast.success('Job declined.')
-    } catch {
-      toast.error('Could not decline this job.')
-    }
+  const handleDecline = async () => {
+    toast.error(COMING_NEXT_MESSAGE)
   }
 
   return (
@@ -259,6 +228,34 @@ const ArtisanHome = () => {
       {/* ====== SCROLLABLE CONTENT ====== */}
       <div className="px-content pt-5 flex flex-col gap-6 pb-6">
 
+        {providerProfile?.status === 'pending' && (
+          <div className="rounded-sm p-3" style={{ background: '#FEF9EE', border: '1px solid #F5A62340' }}>
+            <p className="text-xs font-bold text-ink">Artisan profile waiting for approval</p>
+            <p className="text-xs text-ink-3 mt-0.5">
+              Homeowners will see you in the services list after an admin approves your profile.
+            </p>
+            <button onClick={() => goView(VIEWS.ARTISAN_ONBOARDING)} className="text-xs font-bold text-brand mt-2 underline">
+              View or edit artisan profile
+            </button>
+          </div>
+        )}
+        {providerProfile?.status === 'rejected' && (
+          <div className="rounded-sm p-3" style={{ background: '#FEF2F2', border: '1px solid #fecaca' }}>
+            <p className="text-xs font-bold text-ink">Artisan profile not approved yet</p>
+            <p className="text-xs text-ink-3 mt-0.5">
+              Check your details. Save again to send it back for review.
+            </p>
+            <button onClick={() => goView(VIEWS.ARTISAN_ONBOARDING)} className="text-xs font-bold text-brand mt-2 underline">
+              Edit artisan profile
+            </button>
+          </div>
+        )}
+        {providerProfile?.status === 'approved' && (
+          <button onClick={() => goView(VIEWS.ARTISAN_ONBOARDING)} className="text-sm font-semibold text-brand text-left">
+            Edit artisan profile
+          </button>
+        )}
+
         {/* Stats row */}
         <div className="grid grid-cols-3 gap-3">
           <div className="card p-3 flex flex-col items-center gap-1">
@@ -289,7 +286,7 @@ const ArtisanHome = () => {
               <span className="text-amber flex-shrink-0 mt-0.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
               <div>
                 <p className="text-xs font-bold text-ink">Complete KYC to unlock all features</p>
-                <p className="text-xs text-ink-3 mt-0.5">Verify your identity to receive job requests and withdraw earnings.</p>
+                <p className="text-xs text-ink-3 mt-0.5">Identity checks come with the wallet in a later step.</p>
                 <button
                   onClick={() => goView(VIEWS.KYC)}
                   className="text-xs font-bold text-brand mt-2 underline"
@@ -368,7 +365,7 @@ const ArtisanHome = () => {
             <EmptyState
               icon={<Inbox size={24} strokeWidth={1.6} />}
               title="No new requests"
-              message="New job requests from homeowners will appear here"
+              message="Job requests come in the next step of the rebuild"
               compact
             />
           ) : (

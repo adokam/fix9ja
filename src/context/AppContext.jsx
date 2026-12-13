@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
 import toast from 'react-hot-toast'
 import { useAuth } from './AuthContext'
-import { updateUser } from '../firebase/db'
+import { updateOwnProfile } from '../supabase/profiles'
 
 const AppContext = createContext(null)
 
@@ -9,14 +9,15 @@ export const VIEWS = {
   SPLASH:'splash', LANDING:'landing', AUTH:'auth', HOME:'home', ARTISAN_HOME:'artisan_home',
   SERVICES:'services', ARTISAN_PROFILE:'artisan_profile', CHAT:'chat', CHAT_ACTIVE:'chat_active',
   WALLET:'wallet', BILLS:'bills', ACCOUNT:'account', NOTIFICATIONS:'notifications',
+  ARTISAN_ONBOARDING:'artisan_onboarding',
   BOOKINGS:'bookings', ARTISAN_JOBS:'artisan_jobs', REFERRAL:'referral', KYC:'kyc',
-  // Legal / info pages — reachable from Account screen and Landing footer.
+  // Legal info pages. Reachable from the account screen plus landing footer.
   TERMS:'terms', PRIVACY:'privacy', HOW_IT_WORKS:'how_it_works', ABOUT:'about', CONTACT:'contact',
 }
 
 export const MODES = { HOMEOWNER:'homeowner', ARTISAN:'artisan' }
 
-// Views considered "root" — pressing back at one of these prompts the
+// Views considered "root". Pressing back at one of these prompts the
 // user to press back again to exit the app instead of leaving immediately.
 const ROOT_VIEWS = new Set(['home','artisan_home','landing','splash'])
 const NAV_STORAGE_KEY  = 'fix9ja:navigation'
@@ -57,7 +58,7 @@ const persistMode = (mode) => {
 }
 
 export const AppProvider = ({ children }) => {
-  const { currentUser, userProfile, authLoading } = useAuth()
+  const { currentUser, userProfile, providerProfile, authLoading, profileLoading, refreshProfile } = useAuth()
   const initialNavigation = useRef(getInitialNavigation())
 
   const [currentView, setCurrentView] = useState(initialNavigation.current.view)
@@ -106,7 +107,7 @@ export const AppProvider = ({ children }) => {
         applyView(prev.view, prev.params)
         return
       }
-      // At a root view — require a second back press to exit.
+      // At a root view. Require a second back press to exit.
       const top = stack[0]
       if (top && ROOT_VIEWS.has(top.view)) {
         if (!exitPromptRef.current) {
@@ -137,29 +138,41 @@ export const AppProvider = ({ children }) => {
   // instead of letting Splash route them back to a dashboard.
   useEffect(() => {
     if (authLoading) return
-    if (!currentUser && ![VIEWS.SPLASH, VIEWS.LANDING, VIEWS.AUTH, VIEWS.TERMS, VIEWS.PRIVACY, VIEWS.HOW_IT_WORKS, VIEWS.ABOUT, VIEWS.CONTACT].includes(currentView)) {
+    if (!currentUser && ![VIEWS.SPLASH, VIEWS.LANDING, VIEWS.AUTH, VIEWS.SERVICES, VIEWS.ARTISAN_PROFILE, VIEWS.TERMS, VIEWS.PRIVACY, VIEWS.HOW_IT_WORKS, VIEWS.ABOUT, VIEWS.CONTACT].includes(currentView)) {
       goView(VIEWS.LANDING)
     }
   }, [authLoading, currentUser, currentView, goView])
 
-  // Switch role mode. Updates local state immediately, persists to Firestore
-  // in the background, and navigates to the relevant home screen. If the
-  // Firestore write fails the local UI still works for this session.
-  const switchMode = useCallback(async (mode) => {
+  useEffect(() => {
+    if (authLoading || profileLoading || !currentUser || !userProfile) return
+    if (!providerProfile && [VIEWS.ARTISAN_HOME, VIEWS.ARTISAN_JOBS].includes(currentView)) {
+      goView(VIEWS.ARTISAN_ONBOARDING)
+    }
+  }, [authLoading, profileLoading, currentUser, userProfile, providerProfile, currentView, goView])
+
+  // Switch between the homeowner dashboard plus the artisan dashboard.
+  // Artisan mode needs a provider profile first. Without one, the user
+  // goes to artisan setup instead of a broken dashboard.
+  const switchMode = useCallback(async (mode, options = {}) => {
     if (mode !== MODES.HOMEOWNER && mode !== MODES.ARTISAN) return
+    if (mode === MODES.ARTISAN && !providerProfile && !options.providerReady) {
+      goView(VIEWS.ARTISAN_ONBOARDING)
+      return
+    }
     setCurrentMode(mode)
     persistMode(mode)
     goView(mode === MODES.HOMEOWNER ? VIEWS.HOME : VIEWS.ARTISAN_HOME)
-    if (currentUser?.uid) {
+    if (currentUser?.id) {
       try {
-        await updateUser(currentUser.uid, { activeMode: mode })
+        await updateOwnProfile(currentUser.id, { activeMode: mode, preferredMode: mode })
+        await refreshProfile()
         toast.success(mode === MODES.ARTISAN ? 'Switched to Artisan mode' : 'Switched to Homeowner mode')
       } catch (err) {
-        console.error('[switchMode] failed to persist activeMode', err)
-        toast.error('Mode saved locally but could not sync.')
+        console.error('[switchMode] failed to save active mode', err)
+        toast.error('Mode changed on this phone but could not save. Please try again.')
       }
     }
-  }, [goView, currentUser])
+  }, [goView, currentUser, providerProfile, refreshProfile])
 
   const value = { currentView, currentMode, viewParams, unreadNotifCount, unreadChatCount, setUnreadNotifCount, setUnreadChatCount, goView, switchMode, VIEWS, MODES }
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

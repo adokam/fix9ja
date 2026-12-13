@@ -9,7 +9,7 @@ import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { useProviders } from '../hooks/useProviders'
 import { useGeolocation } from '../hooks/useGeolocation'
-import { createJob } from '../firebase/db'
+import { COMING_NEXT_MESSAGE } from '../lib/comingNext'
 import { SERVICE_CATALOG } from '../utils/serviceCatalog'
 import toast from 'react-hot-toast'
 import { SearchX, MapPin, Loader2 } from 'lucide-react'
@@ -22,8 +22,7 @@ const Services = () => {
   const { currentUser, userProfile }     = useAuth()
   const { coords, status: geoStatus, request: requestLocation } = useGeolocation()
   const {
-    providers, loading,
-    searchTerm,
+    providers, loading, loadError,
     skillFilter, setSkillFilter,
   } = useProviders(viewParams?.skill || null, coords)
 
@@ -39,34 +38,14 @@ const Services = () => {
     }
   }, [viewParams?.skill])
 
-  /**
-   * Book a job with a provider.
-   * Creates a job document in Firestore and navigates to ChatActive.
-   */
-  const handleBook = async (provider) => {
+  // Booking plus chat come in a later step. No fake job is created here.
+  const handleBook = async () => {
     if (!currentUser || !userProfile) {
-      toast.error('Please sign in to book a service.')
+      toast.error('Please sign in first.')
+      goView(VIEWS.AUTH, { tab: 'signin' })
       return
     }
-
-    try {
-      const jobRef = await createJob({
-        userId:       currentUser.uid,
-        userName:     userProfile.fullName,
-        userState:    userProfile.state,
-        artisanId:    provider.id,
-        artisanName:  provider.fullName,
-        artisanSkill: provider.skill,
-        skill:        provider.skill,
-        description:  '',
-        status:       'open',
-      })
-
-      toast.success(`Chat opened with ${provider.fullName}`)
-      goView(VIEWS.CHAT_ACTIVE, { jobId: jobRef.id, provider })
-    } catch {
-      toast.error('Could not start booking. Please try again.')
-    }
+    toast.error(COMING_NEXT_MESSAGE)
   }
 
   const handleViewProfile = (provider) => {
@@ -154,16 +133,22 @@ const Services = () => {
               <ArtisanCardSkeleton />
               <ArtisanCardSkeleton />
             </>
+          ) : loadError ? (
+            <EmptyState
+              icon={<SearchX size={28} strokeWidth={1.6} />}
+              title="Artisans could not load"
+              message={loadError}
+            />
           ) : providers.length === 0 ? (
             <EmptyState
               icon={<SearchX size={28} strokeWidth={1.6} />}
               title="No artisans found"
               message={
                 selectedService
-                  ? `No verified ${selectedService.label}s available right now. Check back soon.`
+                  ? `No approved ${selectedService.label} artisans yet. Check back soon.`
                   : skillFilter
                     ? `No verified ${skillFilter}s available right now. Check back soon.`
-                    : 'No verified artisans available yet. Check back soon.'
+                    : 'No approved artisans yet. Check back soon.'
               }
               action={
                 skillFilter
@@ -174,7 +159,7 @@ const Services = () => {
           ) : (
             <>
               <p className="text-xs text-ink-4 font-semibold">
-                {providers.length} verified {providers.length === 1 ? 'artisan' : 'artisans'} found
+                {providers.length} approved {providers.length === 1 ? 'artisan' : 'artisans'} found
                 {selectedService ? ` for ${selectedService.label}` : ''}
               </p>
               {providers.map((provider) => (

@@ -4,7 +4,6 @@ export const MIN_WITHDRAWAL      = 2000
 export const MAX_WITHDRAWAL_DAY  = 200000
 export const KYC_WITHDRAWAL_THRESHOLD = 5000
 export const REFERRAL_BONUS      = 500
-export const BACKEND_URL         = import.meta.env.VITE_BACKEND_URL || 'https://fix9ja-server.onrender.com'
 export const SUPPORT_WHATSAPP    = import.meta.env.VITE_SUPPORT_WHATSAPP || '2349161366544'
 export const SUPPORT_EMAIL       = 'info@fix9ja.com'
 

@@ -10,10 +10,11 @@ import { JobCardSkeleton } from '../components/ui/SkeletonLoader'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { useJob } from '../hooks/useJob'
-import { subscribeToArtisanJobs, updateJob } from '../firebase/db'
+import { COMING_NEXT_MESSAGE } from '../lib/comingNext'
 import { formatNaira, formatRelativeTime } from '../utils/format'
 import { JOB_STATUS } from '../utils/constants'
 import toast from 'react-hot-toast'
+import ComingNext from '../components/ui/ComingNext'
 
 // =============================================
 // QUOTE MODAL
@@ -200,55 +201,25 @@ const ArtisanJobs = () => {
   const { goView, VIEWS }            = useApp()
   const { submitQuote, markJobDone, loading } = useJob()
 
-  const [jobs,          setJobs]          = useState([])
-  const [jobsLoading,   setJobsLoading]   = useState(true)
+  const jobs = []
+  const jobsLoading = false
   const [activeTab,     setActiveTab]     = useState('requests')
   const [actionLoading, setActionLoading] = useState(null)
   const [quoteJob,      setQuoteJob]      = useState(null)
 
-  useEffect(() => {
-    if (!currentUser) return
-    // Error handler is required — without it a missing Firestore index
-    // would leave the skeleton spinning forever.
-    const unsub = subscribeToArtisanJobs(
-      currentUser.uid,
-      (data) => { setJobs(data); setJobsLoading(false) },
-      ()      => { setJobsLoading(false) },
-    )
-    return unsub
-  }, [currentUser])
-
-  const openRequests = jobs.filter((j) => j.status === JOB_STATUS.OPEN && !j.artisanId && !j.declinedBy?.[currentUser?.uid])
-  const activeJobs   = jobs.filter((j) => j.artisanId === currentUser?.uid && ![JOB_STATUS.COMPLETED, JOB_STATUS.OPEN].includes(j.status))
-  const completedJobs= jobs.filter((j) => j.artisanId === currentUser?.uid && j.status === JOB_STATUS.COMPLETED)
+  const openRequests = jobs.filter((j) => j.status === JOB_STATUS.OPEN && !j.artisanId && !j.declinedBy?.[currentUser?.id])
+  const activeJobs   = jobs.filter((j) => j.artisanId === currentUser?.id && ![JOB_STATUS.COMPLETED, JOB_STATUS.OPEN].includes(j.status))
+  const completedJobs= jobs.filter((j) => j.artisanId === currentUser?.id && j.status === JOB_STATUS.COMPLETED)
 
   const tabMap = { requests: openRequests, active: activeJobs, completed: completedJobs }
   const displayJobs = tabMap[activeTab] || []
 
-  const handleAccept = async (job) => {
-    setActionLoading(job.id)
-    try {
-      await updateJob(job.id, {
-        artisanId:    currentUser.uid,
-        artisanName:  userProfile?.fullName,
-        artisanSkill: userProfile?.skill,
-        status:       JOB_STATUS.QUOTED,
-      })
-      toast.success('Job accepted!')
-      goView(VIEWS.CHAT_ACTIVE, { jobId: job.id })
-    } catch {
-      toast.error('Could not accept job. Please try again.')
-    } finally {
-      setActionLoading(null)
-    }
+  const handleAccept = async () => {
+    toast.error(COMING_NEXT_MESSAGE)
   }
 
-  const handleDecline = async (jobId) => {
-    try {
-      await updateJob(jobId, { [`declinedBy.${currentUser.uid}`]: true })
-    } catch {
-      toast.error('Could not decline job.')
-    }
+  const handleDecline = async () => {
+    toast.error(COMING_NEXT_MESSAGE)
   }
 
   const handleMarkDone = async (jobId) => {
@@ -271,6 +242,7 @@ const ArtisanJobs = () => {
   return (
     <AppShell>
       <PageHeader title="My Jobs" />
+      <ComingNext title="Jobs come in the next step" />
 
       {/* Tabs */}
       <div className="flex gap-1 px-content mb-4 overflow-x-auto scroll-smooth-x">

@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext'
 import { useWallet } from '../hooks/useWallet'
 import { maskBVN } from '../utils/security'
 import { KYC_STATUS } from '../utils/constants'
+import ComingNext from '../components/ui/ComingNext'
 
 // =============================================
 // ICONS
@@ -305,7 +306,7 @@ const KYC = () => {
   const handleSubmit = async (data) => {
     const result = await submitKYC(data)
     if (result) {
-      // Profile will update via Firestore listener automatically
+      // A later step refreshes the profile after a real check.
     }
   }
 
@@ -317,6 +318,7 @@ const KYC = () => {
         backView={VIEWS.ACCOUNT}
       />
 
+      <ComingNext title="Identity checks come in the next step" />
       {isVerified ? (
         <VerifiedView userProfile={userProfile} />
       ) : (

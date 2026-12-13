@@ -1,24 +1,8 @@
-import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { subscribeToNotifications } from '../firebase/db'
 
+// Notifications come in a later step.
+// The screen stays in place with a clear empty list.
 export const useNotifications = () => {
-  const { currentUser } = useAuth()
-  const [notifications, setNotifications] = useState([])
-  const [unreadCount,   setUnreadCount]   = useState(0)
-
-  useEffect(() => {
-    if (!currentUser) return
-    const unsub = subscribeToNotifications(
-      currentUser.uid,
-      (notifs) => {
-        setNotifications(notifs)
-        setUnreadCount(notifs.filter((n) => !n.read).length)
-      },
-      () => {}, // swallow listener errors silently here; UI degrades gracefully
-    )
-    return unsub
-  }, [currentUser])
-
-  return { notifications, unreadCount }
+  useAuth()
+  return { notifications: [], unreadCount: 0 }
 }

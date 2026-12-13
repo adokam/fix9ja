@@ -13,6 +13,7 @@ import { isValidNigerianPhone } from '../utils/validators'
 import {
   NETWORKS, ELECTRICITY_DISCOS, CABLE_PROVIDERS, BETTING_PLATFORMS,
 } from '../utils/constants'
+import ComingNext from '../components/ui/ComingNext'
 
 // =============================================
 // BILL CATEGORY TABS
@@ -717,6 +718,7 @@ const Bills = () => {
   return (
     <AppShell>
       <PageHeader title="Pay Bills" />
+      <ComingNext title="Bills come in the next step" />
 
       {/* Balance strip */}
       <div className="px-content py-3 border-b border-border bg-white flex items-center justify-between">

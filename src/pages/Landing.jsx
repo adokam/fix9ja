@@ -293,7 +293,7 @@ const Landing = () => {
               Create Free Account
             </button>
             <button
-              onClick={() => goView(VIEWS.AUTH, { tab: 'signup' })}
+              onClick={() => goView(VIEWS.AUTH, { tab: 'signup', mode: 'artisan' })}
               className="px-8 py-3.5 text-base font-bold text-white border-2 border-white/30 rounded-full hover:border-white/60 transition-colors"
             >
               Register as Artisan
@@ -320,7 +320,7 @@ const Landing = () => {
               <p className="text-xs font-bold text-white/70 uppercase tracking-widest mb-3">Platform</p>
               {[
                 { label: 'Find Artisan',         onClick: () => goView(VIEWS.AUTH, { tab: 'signup' }) },
-                { label: 'Register as Artisan', onClick: () => goView(VIEWS.AUTH, { tab: 'signup' }) },
+                { label: 'Register as Artisan', onClick: () => goView(VIEWS.AUTH, { tab: 'signup', mode: 'artisan' }) },
                 { label: 'Pay Bills',           onClick: () => goView(VIEWS.AUTH, { tab: 'signin' }) },
                 { label: 'How it Works',        onClick: () => goView(VIEWS.HOW_IT_WORKS) },
               ].map((l) => (

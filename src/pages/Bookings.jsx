@@ -11,9 +11,9 @@ import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { useJob } from '../hooks/useJob'
 import { useWallet } from '../hooks/useWallet'
-import { subscribeToUserJobs } from '../firebase/db'
 import { formatNaira, formatRelativeTime, formatDate, formatTime } from '../utils/format'
 import { JOB_STATUS, DISPUTE_REASONS, SUPPORT_WHATSAPP } from '../utils/constants'
+import ComingNext from '../components/ui/ComingNext'
 
 // =============================================
 // JOB CARD
@@ -256,22 +256,12 @@ const Bookings = () => {
   const { balance }                = useWallet()
   const { payForJob, confirmComplete, openDispute, loading } = useJob()
 
-  const [jobs,         setJobs]         = useState([])
-  const [jobsLoading,  setJobsLoading]  = useState(true)
+  const jobs = []
+  const jobsLoading = false
   const [activeTab,    setActiveTab]    = useState('active')
   const [actionLoading,setActionLoading]= useState(null)
   const [disputeJob,   setDisputeJob]   = useState(null)
   const [confirmJob,   setConfirmJob]   = useState(null)
-
-  useEffect(() => {
-    if (!currentUser) return
-    const unsub = subscribeToUserJobs(
-      currentUser.uid,
-      (data) => { setJobs(data); setJobsLoading(false) },
-      () => setJobsLoading(false),
-    )
-    return unsub
-  }, [currentUser])
 
   const ACTIVE_STATUSES  = [JOB_STATUS.OPEN, JOB_STATUS.QUOTED, JOB_STATUS.LOCKED, JOB_STATUS.PAID, JOB_STATUS.IN_PROGRESS, JOB_STATUS.JOB_DONE_REQUESTED]
   const activeJobs       = jobs.filter((j) => ACTIVE_STATUSES.includes(j.status))
@@ -314,6 +304,7 @@ const Bookings = () => {
   return (
     <AppShell>
       <PageHeader title="My Bookings" />
+      <ComingNext title="Bookings come in the next step" />
 
       {/* Tabs */}
       <div className="flex gap-1 px-content mb-4 overflow-x-auto scroll-smooth-x">

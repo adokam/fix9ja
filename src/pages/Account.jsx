@@ -5,7 +5,6 @@ import AvatarUpload from '../components/features/AvatarUpload'
 import Modal from '../components/ui/Modal'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
-import { logoutUser } from '../firebase/auth'
 import { formatDate } from '../utils/format'
 import toast from 'react-hot-toast'
 import { ChevronRight, BadgeCheck, Wallet, Gift, Bell, Wrench, Home as HomeIcon, FileText, Lock, LogOut, Info, BookOpen, Mail } from 'lucide-react'
@@ -26,14 +25,14 @@ const MenuItem = ({ icon: Icon, label, sublabel, onClick, danger=false }) => (
 )
 
 const Account = () => {
-  const { userProfile, isArtisan, isKycVerified } = useAuth()
+  const { userProfile, providerProfile, isKycVerified, signOut } = useAuth()
   const { goView, VIEWS, switchMode, currentMode, MODES } = useApp()
   const [showLogout, setShowLogout] = useState(false)
   const [logging,    setLogging]    = useState(false)
 
   const handleLogout = async () => {
     setLogging(true)
-    try { await logoutUser(); goView(VIEWS.LANDING) }
+    try { await signOut(); goView(VIEWS.LANDING) }
     catch { toast.error('Could not sign out. Try again.') }
     finally { setLogging(false) }
   }
@@ -63,13 +62,27 @@ const Account = () => {
 
         {/* Menu items */}
         <div className="mt-2">
-          <MenuItem icon={BadgeCheck} label="Identity Verification (KYC)" sublabel={isKycVerified ? 'Verified' : 'Tap to verify and get your wallet account'} onClick={() => goView(VIEWS.KYC)} />
-          <MenuItem icon={Wallet} label="Wallet" sublabel="Balance, transactions, withdraw" onClick={() => goView(VIEWS.WALLET)} />
-          <MenuItem icon={Gift} label="Referral Program" sublabel="Invite friends and earn N500 each" onClick={() => goView(VIEWS.REFERRAL)} />
+          <MenuItem icon={BadgeCheck} label="Identity Verification (KYC)" sublabel={isKycVerified ? 'Verified' : 'Comes with the wallet in a later step'} onClick={() => goView(VIEWS.KYC)} />
+          <MenuItem icon={Wallet} label="Wallet" sublabel="Comes in a later step" onClick={() => goView(VIEWS.WALLET)} />
+          <MenuItem icon={Gift} label="Referral Program" sublabel="Your referral code is ready. Payouts come later." onClick={() => goView(VIEWS.REFERRAL)} />
           <MenuItem icon={Bell} label="Notifications" onClick={() => goView(VIEWS.NOTIFICATIONS)} />
+          <MenuItem
+            icon={Wrench}
+            label={providerProfile ? 'Artisan Profile' : 'Set Up Artisan Profile'}
+            sublabel={
+              providerProfile?.status === 'approved'
+                ? 'Approved. Shown in the services list.'
+                : providerProfile?.status === 'pending'
+                  ? 'Waiting for approval'
+                  : providerProfile?.status === 'rejected'
+                    ? 'Not approved yet. Tap to fix your details.'
+                    : 'Add your skill to work as an artisan'
+            }
+            onClick={() => goView(VIEWS.ARTISAN_ONBOARDING)}
+          />
           {isHomeowner
-            ? <MenuItem icon={Wrench} label="Switch to Artisan Mode" sublabel="Receive job requests and earn" onClick={() => switchMode(MODES.ARTISAN)} />
-            : <MenuItem icon={HomeIcon} label="Switch to Homeowner Mode" sublabel="Book services and pay bills" onClick={() => switchMode(MODES.HOMEOWNER)} />
+            ? <MenuItem icon={Wrench} label="Switch to Artisan Mode" sublabel={providerProfile ? 'Open your artisan dashboard' : 'Set up your artisan profile first'} onClick={() => switchMode(MODES.ARTISAN)} />
+            : <MenuItem icon={HomeIcon} label="Switch to Homeowner Mode" sublabel="Open your homeowner dashboard" onClick={() => switchMode(MODES.HOMEOWNER)} />
           }
           <MenuItem icon={BookOpen} label="How Fix9ja Works"  onClick={() => goView(VIEWS.HOW_IT_WORKS)} />
           <MenuItem icon={Info}     label="About Fix9ja"      onClick={() => goView(VIEWS.ABOUT)} />

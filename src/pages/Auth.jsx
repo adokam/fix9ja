@@ -1,25 +1,34 @@
 import React, { useState, useEffect } from 'react'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
-import { loginUser, registerUser, resetPassword, updateDisplayName } from '../firebase/auth'
-import { createUser, findUserByReferralCode, createReferral } from '../firebase/db'
-import { generateReferralCode, sanitizeName, sanitizePhone } from '../utils/security'
+import { requireSupabase } from '../supabase/client'
+import { sanitizeName, sanitizePhone } from '../utils/security'
 import { validateSignUpForm, isValidEmail } from '../utils/validators'
-import { NIGERIAN_STATES, USER_ROLES } from '../utils/constants'
+import { NIGERIAN_STATES } from '../utils/constants'
 import Spinner from '../components/ui/Spinner'
 import toast from 'react-hot-toast'
 
 const getAuthErrorMessage = (err, fallback) => {
-  if (err?.code === 'app/missing-firebase-config') return 'App setup is incomplete. Firebase environment variables are missing on this deployment.'
-  if (err?.code === 'auth/invalid-api-key') return 'App setup is using an invalid Firebase API key.'
-  if (err?.code === 'auth/network-request-failed') return 'Network request failed. Please check the deployment connection settings.'
-  if (err?.code === 'auth/operation-not-allowed') return 'Email and password sign-in is not enabled for this Firebase project.'
-  if (err?.code === 'auth/user-disabled') return 'This account has been disabled.'
-  if (err?.code === 'permission-denied') return 'Your account was created, but the profile could not be saved. Please deploy the updated Firestore rules.'
+  const message = (err?.message || '').toLowerCase()
+  if (err?.code === 'app/missing-supabase-config') return err.message
+  if (message.includes('email not confirmed')) {
+    return 'Please confirm your email first. Open the link we sent to your inbox, then sign in.'
+  }
+  if (message.includes('invalid login credentials')) return 'Incorrect email or password.'
+  if (message.includes('already registered') || message.includes('already exists')) {
+    return 'An account with this email already exists. Please sign in.'
+  }
+  if (message.includes('rate limit') || message.includes('too many')) {
+    return 'Too many attempts. Please wait a few minutes then try again.'
+  }
+  if (message.includes('password')) return 'Your password does not meet the rules. Use at least 8 characters with a letter plus a number.'
+  if (message.includes('fetch') || message.includes('network')) {
+    return 'Network problem. Please check your connection then try again.'
+  }
   return fallback
 }
 
-// ── Icons ──────────────────────────────────────────────────
+// Icons ──────────────────────────────────────────────────
 const IconEye = ({ off }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
     {off ? (
@@ -39,7 +48,7 @@ const IconHammer2 = () => (
   <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M15 12l-8.5 8.5c-.83.83-2.17.83-3 0a2.12 2.12 0 0 1 0-3L12 9"/><path d="M17.64 15L22 10.64"/><path d="M20.91 11.7l-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.408 5.408 0 0 0-7.43 0L6.5 7.5l3 3"/></svg>
 )
 
-// ── Password field ────────────────────────────────────────
+// Password field ────────────────────────────────────────
 const PwInput = ({ id, value, onChange, placeholder, autoComplete }) => {
   const [show, setShow] = useState(false)
   return (
@@ -57,40 +66,7 @@ const PwInput = ({ id, value, onChange, placeholder, autoComplete }) => {
   )
 }
 
-// ── Role modal ────────────────────────────────────────────
-const RoleModal = ({ onSelect, userName }) => {
-  const first = userName?.trim().split(' ')[0] || 'there'
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" style={{ background: 'rgba(0,0,0,0.5)' }}>
-      <div className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl p-6 pb-10 sm:pb-8 mx-0 sm:mx-4" style={{ boxShadow: '0 -10px 40px rgba(0,0,0,0.15)' }}>
-        <div className="w-10 h-1 bg-border rounded-full mx-auto mb-5 sm:hidden" />
-        <h2 className="text-xl font-bold text-ink text-center mb-1">Welcome, {first}!</h2>
-        <p className="text-sm text-ink-3 text-center mb-6">How will you mainly use Fix9ja?</p>
-        <div className="flex flex-col gap-3">
-          <button onClick={() => onSelect('homeowner')}
-            className="w-full flex items-center gap-4 p-4 rounded-md border-2 border-brand/20 bg-green-lt hover:border-brand transition-colors text-left">
-            <div className="w-14 h-14 rounded-md bg-white flex items-center justify-center flex-shrink-0 text-brand border border-brand/20"><IconHome2 /></div>
-            <div>
-              <p className="text-base font-bold text-ink">I need home services</p>
-              <p className="text-sm text-ink-3">Book verified artisans and pay bills</p>
-            </div>
-          </button>
-          <button onClick={() => onSelect('artisan')}
-            className="w-full flex items-center gap-4 p-4 rounded-md border-2 border-amber/20 bg-amber/5 hover:border-amber transition-colors text-left">
-            <div className="w-14 h-14 rounded-md bg-white flex items-center justify-center flex-shrink-0 text-gold border border-amber/20"><IconHammer2 /></div>
-            <div>
-              <p className="text-base font-bold text-ink">I am a skilled worker</p>
-              <p className="text-sm text-ink-3">Receive job requests and earn daily</p>
-            </div>
-          </button>
-        </div>
-        <p className="text-xs text-ink-4 text-center mt-4">You can switch roles anytime in your account settings.</p>
-      </div>
-    </div>
-  )
-}
-
-// ── Forgot password modal ─────────────────────────────────
+// Forgot password modal ─────────────────────────────────
 const ForgotModal = ({ onClose }) => {
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
@@ -98,7 +74,14 @@ const ForgotModal = ({ onClose }) => {
   const handle = async () => {
     if (!isValidEmail(email)) { toast.error('Enter a valid email address'); return }
     setLoading(true)
-    try { await resetPassword(email.trim().toLowerCase()); setSent(true) }
+    try {
+      const client = requireSupabase()
+      const { error } = await client.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+        redirectTo: window.location.origin,
+      })
+      if (error) throw error
+      setSent(true)
+    }
     catch { toast.error('Could not send reset email. Please try again.') }
     finally { setLoading(false) }
   }
@@ -132,20 +115,12 @@ const ForgotModal = ({ onClose }) => {
   )
 }
 
-// ── Sign In form ──────────────────────────────────────────
+// Sign in form ──────────────────────────────────────────
 const SignInForm = ({ onForgot }) => {
-  const { goView, VIEWS } = useApp()
-  const { currentUser, userProfile } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    if (currentUser && userProfile) {
-      goView(userProfile.preferredMode === 'artisan' ? VIEWS.ARTISAN_HOME : VIEWS.HOME)
-    }
-  }, [currentUser, userProfile])
 
   const handle = async () => {
     const errs = {}
@@ -154,13 +129,15 @@ const SignInForm = ({ onForgot }) => {
     if (Object.keys(errs).length) { setErrors(errs); return }
     setLoading(true)
     try {
-      await loginUser(email.trim().toLowerCase(), password)
+      const client = requireSupabase()
+      const { error } = await client.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      })
+      if (error) throw error
+      toast.success('Welcome back!')
     } catch (err) {
-      if (['auth/user-not-found', 'auth/wrong-password', 'auth/invalid-credential'].includes(err.code))
-        toast.error('Incorrect email or password.')
-      else if (err.code === 'auth/too-many-requests')
-        toast.error('Too many attempts. Please wait a few minutes.')
-      else toast.error(getAuthErrorMessage(err, 'Sign in failed. Please try again.'))
+      toast.error(getAuthErrorMessage(err, 'Sign in failed. Please try again.'))
     } finally { setLoading(false) }
   }
 
@@ -189,15 +166,14 @@ const SignInForm = ({ onForgot }) => {
   )
 }
 
-// ── Sign Up form ──────────────────────────────────────────
-const SignUpForm = ({ defaultReferral }) => {
+// Sign up form ──────────────────────────────────────────
+const SignUpForm = ({ defaultReferral, defaultMode }) => {
   const { goView, VIEWS } = useApp()
   const [form, setForm] = useState({ fullName: '', phone: '', email: '', state: '', password: '', confirmPassword: '', referralCode: defaultReferral || '' })
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
-  const [showRole, setShowRole] = useState(false)
-  const [newUid, setNewUid] = useState(null)
-  const [newName, setNewName] = useState('')
+  const [mode, setMode] = useState(defaultMode === 'artisan' ? 'artisan' : 'homeowner')
+  const [confirmSentTo, setConfirmSentTo] = useState('')
   const set = (k, v) => { setForm(p => ({...p, [k]: v})); setErrors(p => ({...p, [k]: ''})) }
 
   const handle = async () => {
@@ -205,42 +181,58 @@ const SignUpForm = ({ defaultReferral }) => {
     if (Object.keys(errs).length) { setErrors(errs); return }
     setLoading(true)
     try {
-      const cred = await registerUser(form.email.trim().toLowerCase(), form.password)
-      const uid = cred.user.uid
-      await updateDisplayName(cred.user, sanitizeName(form.fullName))
-      const myCode = generateReferralCode(sanitizeName(form.fullName))
-      let referredBy = null
-      if (form.referralCode.trim()) {
-        try {
-          const ref = await findUserByReferralCode(form.referralCode.trim())
-          if (ref) referredBy = ref.id
-        } catch (err) {
-          console.warn('[signup] referral lookup failed', err)
-        }
-      }
-      await createUser(uid, {
-        fullName: sanitizeName(form.fullName), phone: sanitizePhone(form.phone),
-        email: form.email.trim().toLowerCase(), state: form.state,
-        role: USER_ROLES.USER, kycStatus: 'none', referralCode: myCode,
-        referredBy, preferredMode: 'homeowner', fcmToken: null, suspended: false,
+      const client = requireSupabase()
+      const email = form.email.trim().toLowerCase()
+      const { data, error } = await client.auth.signUp({
+        email,
+        password: form.password,
+        options: {
+          emailRedirectTo: window.location.origin,
+          data: {
+            full_name: sanitizeName(form.fullName),
+            phone: sanitizePhone(form.phone),
+            state: form.state,
+            preferred_mode: mode,
+            referred_by_code: form.referralCode.trim().toUpperCase() || null,
+          },
+        },
       })
-      if (referredBy) await createReferral({ referrerId: referredBy, referredId: uid, referredName: sanitizeName(form.fullName), code: form.referralCode.trim().toUpperCase() })
-      setNewUid(uid); setNewName(sanitizeName(form.fullName)); setShowRole(true)
+      if (error) throw error
+      // With email confirmation on, Supabase returns no session yet.
+      // The profile row is still created by the database trigger.
+      if (!data.session) {
+        setConfirmSentTo(email)
+        return
+      }
+      toast.success('Account created! Welcome to Fix9ja.')
+      goView(mode === 'artisan' ? VIEWS.ARTISAN_ONBOARDING : VIEWS.HOME)
     } catch (err) {
-      if (err.code === 'auth/email-already-in-use') { setErrors(p => ({...p, email: 'An account with this email already exists'})); toast.error('Email already in use.') }
-      else toast.error(getAuthErrorMessage(err, 'Sign up failed. Please try again.'))
+      const message = getAuthErrorMessage(err, 'Sign up failed. Please try again.')
+      if (message.includes('already exists')) {
+        setErrors((p) => ({ ...p, email: 'An account with this email already exists' }))
+      }
+      toast.error(message)
     } finally { setLoading(false) }
   }
 
-  const handleRole = async (mode) => {
-    if (!newUid) return
-    try {
-      const { updateUser } = await import('../firebase/db')
-      await updateUser(newUid, { preferredMode: mode, role: mode === 'artisan' ? USER_ROLES.PROVIDER_PENDING : USER_ROLES.USER })
-      setShowRole(false)
-      toast.success('Account created! Welcome to Fix9ja.')
-      goView(mode === 'artisan' ? VIEWS.ARTISAN_HOME : VIEWS.HOME)
-    } catch { toast.error('Could not save preference. Please try again.') }
+  if (confirmSentTo) {
+    return (
+      <div className="text-center py-2">
+        <div className="w-14 h-14 bg-green-lt rounded-full flex items-center justify-center mx-auto mb-4">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2A5A27" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h3 className="text-lg font-bold text-ink mb-2">Confirm your email</h3>
+        <p className="text-sm text-ink-3 mb-3">
+          We sent a confirmation link to {confirmSentTo}. Open your inbox. Tap the link. Then come back here to sign in.
+        </p>
+        <p className="text-sm text-ink-3 mb-6">
+          Check your spam folder too if you do not see it in a few minutes.
+        </p>
+        <button onClick={() => goView(VIEWS.AUTH, { tab: 'signin' })} className="btn-primary w-full">
+          Go to Sign In
+        </button>
+      </div>
+    )
   }
 
   return (
@@ -281,9 +273,31 @@ const SignUpForm = ({ defaultReferral }) => {
           {errors.confirmPassword && <p className="text-xs text-danger mt-1">{errors.confirmPassword}</p>}
         </div>
         <div>
+          <label className="block text-sm font-semibold text-ink-2 mb-1.5">How will you mainly use Fix9ja?</label>
+          <div className="flex flex-col gap-3">
+            <button type="button" onClick={() => setMode('homeowner')}
+              className={`w-full flex items-center gap-4 p-4 rounded-md border-2 text-left transition-colors ${mode === 'homeowner' ? 'border-brand bg-green-lt' : 'border-border bg-white'}`}>
+              <div className="w-12 h-12 rounded-md bg-white flex items-center justify-center flex-shrink-0 text-brand border border-brand/20"><IconHome2 /></div>
+              <div>
+                <p className="text-base font-bold text-ink">I need home services</p>
+                <p className="text-sm text-ink-3">Find artisans near you</p>
+              </div>
+            </button>
+            <button type="button" onClick={() => setMode('artisan')}
+              className={`w-full flex items-center gap-4 p-4 rounded-md border-2 text-left transition-colors ${mode === 'artisan' ? 'border-amber bg-amber/5' : 'border-border bg-white'}`}>
+              <div className="w-12 h-12 rounded-md bg-white flex items-center justify-center flex-shrink-0 text-gold border border-amber/20"><IconHammer2 /></div>
+              <div>
+                <p className="text-base font-bold text-ink">I am a skilled worker</p>
+                <p className="text-sm text-ink-3">Set up an artisan profile after sign up</p>
+              </div>
+            </button>
+          </div>
+          <p className="text-xs text-ink-4 mt-2">One account holds both sides. You can switch mode any time.</p>
+        </div>
+        <div>
           <label className="block text-sm font-semibold text-ink-2 mb-1.5">Referral code <span className="font-normal text-ink-4">(optional)</span></label>
           <input type="text" value={form.referralCode} onChange={e => set('referralCode', e.target.value.toUpperCase())}
-            placeholder="e.g. FIX-AB1C2D"
+            placeholder="e.g. FIX-AB12CD"
             className="w-full border border-border rounded-sm px-4 py-3 text-base text-ink placeholder:text-ink-4 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-colors" />
         </div>
         <p className="text-xs text-ink-4 leading-relaxed">
@@ -295,19 +309,29 @@ const SignUpForm = ({ defaultReferral }) => {
           {loading ? <Spinner size="sm" color="white" /> : 'Create My Account'}
         </button>
       </div>
-      {showRole && <RoleModal onSelect={handleRole} userName={newName} />}
     </>
   )
 }
 
-// ── Main Auth page ────────────────────────────────────────
+// Main auth page ────────────────────────────────────────
 const Auth = () => {
   const { goView, VIEWS, viewParams } = useApp()
-  const { currentUser } = useAuth()
+  const { currentUser, userProfile, providerProfile, profileLoading, configError } = useAuth()
   const [tab, setTab] = useState(viewParams?.tab || 'signin')
   const [showForgot, setShowForgot] = useState(false)
 
-  useEffect(() => { if (currentUser) goView(VIEWS.HOME) }, [currentUser])
+  useEffect(() => {
+    if (viewParams?.tab) setTab(viewParams.tab)
+  }, [viewParams?.tab])
+
+  useEffect(() => {
+    if (!currentUser || !userProfile || profileLoading) return
+    if (userProfile.preferredMode === 'artisan' || userProfile.activeMode === 'artisan') {
+      goView(providerProfile ? VIEWS.ARTISAN_HOME : VIEWS.ARTISAN_ONBOARDING)
+    } else {
+      goView(VIEWS.HOME)
+    }
+  }, [currentUser, userProfile, providerProfile, profileLoading])
 
   return (
     <div className="min-h-screen bg-surface flex flex-col">
@@ -334,6 +358,12 @@ const Auth = () => {
 
           {/* Card */}
           <div className="bg-white rounded-lg border border-border shadow-card p-6 sm:p-8">
+            {configError && (
+              <div className="rounded-sm p-3 mb-5" style={{ background: '#FEF2F2', border: '1px solid #fecaca' }}>
+                <p className="text-sm font-bold text-ink">Setup is not complete</p>
+                <p className="text-sm text-ink-3 mt-0.5">{configError}</p>
+              </div>
+            )}
 
             {/* Tab switcher */}
             <div className="flex bg-surface rounded-full p-1 mb-6 border border-border">
@@ -363,9 +393,9 @@ const Auth = () => {
               <>
                 <div className="mb-6">
                   <h2 className="text-xl font-bold text-ink mb-1">Create your account</h2>
-                  <p className="text-sm text-ink-3">Join thousands of Nigerians on Fix9ja</p>
+                  <p className="text-sm text-ink-3">Create one account for home services plus artisan work</p>
                 </div>
-                <SignUpForm defaultReferral={viewParams?.referral || ''} />
+                <SignUpForm defaultReferral={viewParams?.referral || ''} defaultMode={viewParams?.mode} />
                 <p className="text-sm text-ink-3 text-center mt-5">
                   Already have an account?{' '}
                   <button onClick={() => setTab('signin')} className="text-brand font-bold hover:underline">Sign in</button>

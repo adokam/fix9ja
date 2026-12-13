@@ -22,7 +22,7 @@ const IconChevron = () => (
  * Displays a single artisan/provider in the Services list.
  *
  * Props:
- *   provider     - provider object from Firestore
+ *   provider     - approved provider from the Supabase public view
  *   onViewProfile - called when View Profile is tapped
  *   onBook        - called when Chat and Book is tapped
  */
@@ -96,7 +96,7 @@ const ProviderCard = ({ provider, onViewProfile, onBook }) => {
           onClick={onBook}
           className="flex-1 btn-primary py-2 text-sm"
         >
-          Chat &amp; Book
+          Book
         </button>
       </div>
     </div>

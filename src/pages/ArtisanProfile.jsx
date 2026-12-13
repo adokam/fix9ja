@@ -1,13 +1,12 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import AppShell from '../components/layout/AppShell'
 import PageHeader from '../components/layout/PageHeader'
 import Avatar from '../components/ui/Avatar'
 import Badge from '../components/ui/Badge'
 import { JobStatusBadge } from '../components/ui/Badge'
-import Modal from '../components/ui/Modal'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
-import { createJob, getUserJobs } from '../firebase/db'
+import { COMING_NEXT_MESSAGE } from '../lib/comingNext'
 import { formatDate, formatNaira } from '../utils/format'
 import toast from 'react-hot-toast'
 
@@ -83,80 +82,6 @@ const StarRating = ({ rating = 0, count = 0, size = 'md' }) => {
 }
 
 // =============================================
-// BOOK JOB MODAL
-// =============================================
-const BookModal = ({ open, onClose, provider, onConfirm, loading }) => {
-  const [description, setDescription] = useState('')
-  const [error,       setError]       = useState('')
-
-  const handleConfirm = () => {
-    if (!description.trim()) {
-      setError('Please briefly describe what you need help with.')
-      return
-    }
-    onConfirm(description.trim())
-  }
-
-  const handleClose = () => {
-    setDescription('')
-    setError('')
-    onClose()
-  }
-
-  return (
-    <Modal open={open} onClose={handleClose} title="Describe Your Job" showHandle showClose>
-      <div className="flex flex-col gap-4 pb-2">
-        <p className="text-sm text-ink-2">
-          Tell <span className="font-bold">{provider?.fullName}</span> what you need. Keep it brief, you can discuss details in chat.
-        </p>
-
-        <div>
-          <textarea
-            value={description}
-            onChange={(e) => { setDescription(e.target.value); setError('') }}
-            placeholder={`e.g. "My ceiling fan stopped working. Need an electrician to check and repair it."`}
-            rows={4}
-            className={`input-field resize-none ${error ? 'error' : ''}`}
-            maxLength={300}
-          />
-          <div className="flex items-center justify-between mt-1">
-            {error
-              ? <p className="text-xs text-danger">{error}</p>
-              : <span />
-            }
-            <p className="text-xs text-ink-4 ml-auto">{description.length}/300</p>
-          </div>
-        </div>
-
-        <div
-          className="rounded-sm p-3 flex items-start gap-2"
-          style={{ background: '#F0FDF4', border: '1px solid #bbf7d0' }}
-        >
-          <span className="text-brand flex-shrink-0 mt-0.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M2 9a7 7 0 0 1 14 0c0 2.4-1.2 4.5-3 5.7V17H5v-2.3C3.2 13.5 2 11.4 2 9z"/></svg></span>
-          <p className="text-xs text-brand leading-relaxed">
-            The artisan will send you a quote in chat. Payment is only made after you agree on a price.
-          </p>
-        </div>
-
-        <button
-          onClick={handleConfirm}
-          disabled={loading}
-          className="btn-primary w-full py-4"
-        >
-          {loading ? (
-            <span className="flex items-center gap-2">
-              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              Opening chat...
-            </span>
-          ) : 'Start Chat with Artisan'}
-        </button>
-        <button onClick={handleClose} className="btn-ghost w-full">Cancel</button>
-      </div>
-    </Modal>
-  )
-}
-
-// =============================================
 // ARTISAN PROFILE PAGE
 // =============================================
 const ArtisanProfile = () => {
@@ -164,22 +89,7 @@ const ArtisanProfile = () => {
   const { currentUser, userProfile }  = useAuth()
 
   const provider    = viewParams?.provider
-  const [jobs,      setJobs]      = useState([])
-  const [showBook,  setShowBook]  = useState(false)
-  const [booking,   setBooking]   = useState(false)
-
-  // Load artisan's completed jobs for job history
-  useEffect(() => {
-    if (!provider?.id) return
-    getUserJobs(provider.id)
-      .then((data) => {
-        const completed = data
-          .filter((j) => j.status === 'completed')
-          .slice(0, 5)
-        setJobs(completed)
-      })
-      .catch(() => {})
-  }, [provider?.id])
+  const jobs        = []
 
   if (!provider) {
     return (
@@ -197,32 +107,13 @@ const ArtisanProfile = () => {
   const reviewCount = provider.reviewCount  || 0
   const jobsDone    = provider.jobsCompleted|| 0
 
-  const handleBook = async (description) => {
+  const handleBook = async () => {
     if (!currentUser || !userProfile) {
-      toast.error('Please sign in to book a service.')
+      toast.error('Please sign in first.')
+      goView(VIEWS.AUTH, { tab: 'signin' })
       return
     }
-    setBooking(true)
-    try {
-      const jobRef = await createJob({
-        userId:       currentUser.uid,
-        userName:     userProfile.fullName,
-        userState:    userProfile.state,
-        artisanId:    provider.id,
-        artisanName:  provider.fullName,
-        artisanSkill: provider.skill,
-        skill:        provider.skill,
-        description,
-        status:       'open',
-      })
-      setShowBook(false)
-      toast.success('Chat opened! Send your first message.')
-      goView(VIEWS.CHAT_ACTIVE, { jobId: jobRef.id, provider })
-    } catch {
-      toast.error('Could not start booking. Please try again.')
-    } finally {
-      setBooking(false)
-    }
+    toast.error(COMING_NEXT_MESSAGE)
   }
 
   return (
@@ -276,7 +167,7 @@ const ArtisanProfile = () => {
               <span className="text-ink-3 flex-shrink-0"><IconMapPin /></span>
               <div>
                 <p className="text-xs text-ink-4">Service Area</p>
-                <p className="text-sm font-semibold text-ink">{provider.state || 'Not specified'}</p>
+                <p className="text-sm font-semibold text-ink">{provider.serviceArea ? `${provider.serviceArea}, ${provider.state || ''}` : provider.state || 'Not specified'}</p>
               </div>
             </div>
             <div className="flex items-center gap-2.5">
@@ -292,7 +183,7 @@ const ArtisanProfile = () => {
                 <p className="text-xs text-ink-4">Phone Number</p>
                 <p className="text-sm font-semibold text-ink-3 flex items-center gap-1">
                   <IconLock />
-                  Pay to unlock
+                  Shared after booking
                 </p>
               </div>
             </div>
@@ -320,7 +211,7 @@ const ArtisanProfile = () => {
         <div className="card p-4">
           <p className="text-sm font-bold text-ink mb-3">Recent Jobs</p>
           {jobs.length === 0 ? (
-            <p className="text-sm text-ink-3 text-center py-4">No completed jobs yet.</p>
+            <p className="text-sm text-ink-3 text-center py-4">Job history comes in a later step.</p>
           ) : (
             <div className="flex flex-col gap-3">
               {jobs.map((job) => (
@@ -349,21 +240,13 @@ const ArtisanProfile = () => {
         style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 16px)', paddingTop: '12px' }}
       >
         <button
-          onClick={() => setShowBook(true)}
+          onClick={handleBook}
           className="btn-primary w-full py-4 text-base"
         >
-          Chat &amp; Book {provider.fullName?.split(' ')[0]}
+          Book {provider.fullName?.split(' ')[0]}
         </button>
       </div>
 
-      {/* Book modal */}
-      <BookModal
-        open={showBook}
-        onClose={() => setShowBook(false)}
-        provider={provider}
-        onConfirm={handleBook}
-        loading={booking}
-      />
     </AppShell>
   )
 }

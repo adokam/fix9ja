@@ -4,10 +4,9 @@ import PageHeader from '../components/layout/PageHeader'
 import EmptyState from '../components/ui/EmptyState'
 import { useApp } from '../context/AppContext'
 import { useNotifications } from '../hooks/useNotifications'
-import { markNotificationRead, markAllNotificationsRead } from '../firebase/db'
-import { useAuth } from '../context/AuthContext'
 import { formatRelativeTime } from '../utils/format'
 import { Wallet, Landmark, CheckCircle2, XCircle, ClipboardList, Handshake, CreditCard, PartyPopper, Bell, AlertTriangle, BadgeCheck, Zap } from 'lucide-react'
+import ComingNext from '../components/ui/ComingNext'
 
 const NOTIF_ICONS = {
   wallet_funded: Wallet, withdrawal_requested: Landmark, withdrawal_completed: CheckCircle2, withdrawal_failed: XCircle,
@@ -17,13 +16,11 @@ const NOTIF_ICONS = {
 
 const Notifications = () => {
   const { goView, VIEWS } = useApp()
-  const { currentUser }   = useAuth()
   const { notifications, unreadCount } = useNotifications()
 
-  const handleMarkAll = () => { if(currentUser) markAllNotificationsRead(currentUser.uid).catch(()=>{}) }
+  const handleMarkAll = () => {}
 
   const handleTap = (notif) => {
-    if (!notif.read && currentUser) markNotificationRead(notif.id).catch(()=>{})
     if (notif.jobId) goView(VIEWS.CHAT_ACTIVE, { jobId: notif.jobId })
     else if (notif.type?.includes('wallet') || notif.type?.includes('withdrawal')) goView(VIEWS.WALLET)
     else if (notif.type === 'kyc_verified') goView(VIEWS.KYC)
@@ -39,10 +36,11 @@ const Notifications = () => {
           </button>
         )}
       />
+      <ComingNext title="Notifications come in the next step" />
 
       <div className="pb-6">
         {notifications.length === 0 ? (
-          <EmptyState icon={<Bell size={28} strokeWidth={1.6} />} title="No notifications yet" message="You will see job updates, payment alerts and more here." />
+          <EmptyState icon={<Bell size={28} strokeWidth={1.6} />} title="No notifications yet" message="Notifications come in the next step of the rebuild." />
         ) : (
           <div className="divide-y divide-border">
             {notifications.map((notif) => {

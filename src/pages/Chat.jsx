@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React from 'react'
 import AppShell from '../components/layout/AppShell'
 import PageHeader from '../components/layout/PageHeader'
 import Avatar from '../components/ui/Avatar'
@@ -6,30 +6,15 @@ import { JobStatusBadge } from '../components/ui/Badge'
 import EmptyState from '../components/ui/EmptyState'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
-import { subscribeToUserJobs, subscribeToArtisanJobs } from '../firebase/db'
 import { formatRelativeTime } from '../utils/format'
 import { MessageSquare } from 'lucide-react'
+import ComingNext from '../components/ui/ComingNext'
 
 const Chat = () => {
-  const { currentUser, isArtisan } = useAuth()
-  const { goView, VIEWS }          = useApp()
-  const [jobs,    setJobs]    = useState([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    if (!currentUser) return
-    const subscribeFn = isArtisan ? subscribeToArtisanJobs : subscribeToUserJobs
-    const unsub = subscribeFn(
-      currentUser.uid,
-      (data) => {
-        // Only show jobs that have an artisan assigned (actual chats)
-        setJobs(data.filter((j) => j.artisanId))
-        setLoading(false)
-      },
-      () => setLoading(false),
-    )
-    return unsub
-  }, [currentUser, isArtisan])
+  const { isArtisan } = useAuth()
+  const { goView, VIEWS } = useApp()
+  const jobs = []
+  const loading = false
 
   const getOtherPartyName = (job) => {
     if (isArtisan) return job.userName || 'Homeowner'
@@ -39,6 +24,7 @@ const Chat = () => {
   return (
     <AppShell>
       <PageHeader title="Chats" />
+      <ComingNext title="Chat comes in the next step" />
 
       <div className="pb-6">
         {loading ? (
@@ -57,10 +43,8 @@ const Chat = () => {
           <EmptyState
             icon={<MessageSquare size={28} strokeWidth={1.6} />}
             title="No chats yet"
-            message={isArtisan
-              ? 'Accept a job request to start chatting with homeowners.'
-              : 'Book a service to start chatting with artisans.'
-            }
+            message="Chat comes in the next step of the rebuild."
+
           />
         ) : (
           <div className="divide-y divide-border">

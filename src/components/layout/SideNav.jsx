@@ -23,7 +23,7 @@ const IconBriefcase = ({ filled }) => <Icon filled={filled} d={<><rect x="2" y="
 
 const SideNav = () => {
   const { currentView, goView, currentMode, VIEWS, MODES, switchMode } = useApp()
-  const { isArtisan, userProfile } = useAuth()
+  const { providerProfile, userProfile } = useAuth()
   const { unreadCount } = useNotifications()
 
   const isHomeowner = currentMode === MODES.HOMEOWNER
@@ -87,13 +87,15 @@ const SideNav = () => {
       </nav>
 
       {/* Mode switcher */}
-      {isArtisan && (
+      {userProfile && (
         <div className="p-3 border-t border-border">
           <button
             onClick={() => switchMode(isHomeowner ? MODES.ARTISAN : MODES.HOMEOWNER)}
             className="w-full px-3 py-2 rounded-lg text-xs font-semibold bg-surface text-ink-2 hover:bg-border transition-colors"
           >
-            Switch to {isHomeowner ? 'Artisan' : 'Homeowner'} mode
+            {isHomeowner
+              ? providerProfile ? 'Switch to Artisan mode' : 'Set up artisan profile'
+              : 'Switch to Homeowner mode'}
           </button>
         </div>
       )}
@@ -102,10 +104,10 @@ const SideNav = () => {
       {userProfile && (
         <div className="p-3 border-t border-border flex items-center gap-2">
           <div className="w-9 h-9 rounded-full bg-surface flex items-center justify-center text-sm font-bold text-ink-2">
-            {(userProfile.displayName || userProfile.email || '?').charAt(0).toUpperCase()}
+            {(userProfile.fullName || userProfile.email || '?').charAt(0).toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-semibold text-ink truncate">{userProfile.displayName || 'User'}</p>
+            <p className="text-xs font-semibold text-ink truncate">{userProfile.fullName || 'User'}</p>
             <p className="text-2xs text-ink-3 truncate">{userProfile.email}</p>
           </div>
         </div>

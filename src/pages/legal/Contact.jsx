@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { MessageCircle, Mail, MapPin, Building2, Clock, CheckCircle2 } from 'lucide-react'
 import LegalLayout from './LegalLayout'
 import Spinner from '../../components/ui/Spinner'
-import { createContactMessage } from '../../firebase/db'
+import { COMING_NEXT_MESSAGE } from '../../lib/comingNext'
 import { SUPPORT_WHATSAPP } from '../../utils/constants'
 import toast from 'react-hot-toast'
 
@@ -40,7 +40,7 @@ const validate = ({ fullName, email, subject, message }) => {
   else if (name.length > 100)         errs.fullName = 'Name must be 100 characters or less'
 
   const mail = (email || '').trim()
-  // Simple RFC-5322 lite check — good enough for contact submissions.
+  // Simple email shape check. Good enough for this form.
   if (!mail)                                       errs.email = 'Please enter your email'
   else if (mail.length > 255)                      errs.email = 'Email is too long'
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) errs.email = 'Please enter a valid email address'
@@ -51,7 +51,7 @@ const validate = ({ fullName, email, subject, message }) => {
 
   const msg = (message || '').trim()
   if (!msg)                           errs.message = 'Please enter your message'
-  else if (msg.length < 10)           errs.message = 'Message is too short — add a bit more detail'
+  else if (msg.length < 10)           errs.message = 'Message is too short. Add a bit more detail.'
   else if (msg.length > 1500)         errs.message = 'Message must be 1500 characters or less'
 
   return errs
@@ -60,8 +60,8 @@ const validate = ({ fullName, email, subject, message }) => {
 const Contact = () => {
   const [form,    setForm]    = useState({ fullName:'', email:'', subject:'', message:'' })
   const [errors,  setErrors]  = useState({})
-  const [loading, setLoading] = useState(false)
-  const [sent,    setSent]    = useState(false)
+  const loading = false
+  const sent = false
 
   const set = (k) => (e) => {
     setForm((f) => ({ ...f, [k]: e.target.value }))
@@ -72,29 +72,14 @@ const Contact = () => {
     e.preventDefault()
     const errs = validate(form)
     if (Object.keys(errs).length > 0) { setErrors(errs); return }
-    setLoading(true)
-    try {
-      await createContactMessage({
-        fullName: form.fullName.trim(),
-        email:    form.email.trim(),
-        subject:  form.subject.trim(),
-        message:  form.message.trim(),
-      })
-      setSent(true)
-      setForm({ fullName:'', email:'', subject:'', message:'' })
-      toast.success('Message sent — we will reply within 24 hours.')
-    } catch (err) {
-      console.error('[Contact] submit failed', err)
-      toast.error('Could not send your message. Please try again or use WhatsApp.')
-    } finally {
-      setLoading(false)
-    }
+    // No contact inbox table in step 1. Point people to WhatsApp or email.
+    toast.error(COMING_NEXT_MESSAGE + ' Please use WhatsApp or email above for now.')
   }
 
   return (
     <LegalLayout title="Contact Us">
       {/* Intro */}
-      <p>Need help, have a question, or want to learn more about Fix9ja? Our team is ready to assist you.</p>
+      <p>Need help with Fix9ja? Reach us on WhatsApp or by email.</p>
 
       {/* Quick contact cards */}
       <div className="flex flex-col gap-3 mt-2">
@@ -144,7 +129,7 @@ const Contact = () => {
             </div>
             <div>
               <p className="text-sm font-bold text-ink">Message received</p>
-              <p className="text-xs text-ink-3 mt-1">Thanks for reaching out — we'll reply within 24 hours.</p>
+              <p className="text-xs text-ink-3 mt-1">Thanks for reaching out. We will reply within 24 hours.</p>
             </div>
             <button onClick={() => setSent(false)} className="btn-ghost text-sm mt-2">Send another message</button>
           </div>
