@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Users, Clock, BadgeCheck, UserX, Search, RefreshCw, ShieldAlert,
-  Phone, Mail, Briefcase, CalendarDays, Check, X,
+  Phone, Mail, Briefcase, CalendarDays, Check, X, ClipboardList,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import AppShell from '../components/layout/AppShell'
@@ -12,7 +12,8 @@ import Spinner from '../components/ui/Spinner'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { fetchAdminData, setProviderStatus, setUserSuspended } from '../supabase/admin'
-import { formatDate, formatPhone } from '../utils/format'
+import { formatDate, formatPhone, formatNaira } from '../utils/format'
+import { JobStatusBadge } from '../components/ui/Badge'
 
 const STATUS_STYLES = {
   pending: 'bg-amber/10 text-amber border-amber/30',
@@ -57,6 +58,8 @@ const Admin = () => {
 
   const [profiles, setProfiles] = useState([])
   const [artisans, setArtisans] = useState([])
+  const [jobs, setJobs] = useState([])
+  const [jobsError, setJobsError] = useState('')
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [tab, setTab] = useState('pending')
@@ -72,6 +75,8 @@ const Admin = () => {
       const data = await fetchAdminData()
       setProfiles(data.profiles)
       setArtisans(data.artisans)
+      setJobs(data.jobs || [])
+      setJobsError(data.jobsError || '')
     } catch (err) {
       console.error('[Admin] load failed', err)
       setLoadError('The admin data could not load. Check your network then try again.')
@@ -108,7 +113,9 @@ const Admin = () => {
     pending: pendingArtisans.length,
     approved: artisans.filter((a) => a.status === 'approved').length,
     suspended: profiles.filter((p) => p.suspended).length,
-  }), [profiles, artisans, pendingArtisans])
+    jobs: jobs.length,
+    awaitingQuote: jobs.filter((j) => j.status === 'pending_quote').length,
+  }), [profiles, artisans, pendingArtisans, jobs])
 
   const runConfirm = async () => {
     if (!confirm || saving) return
@@ -335,13 +342,14 @@ const Admin = () => {
     { id: 'pending', label: 'Pending', badge: counts.pending },
     { id: 'artisans', label: 'Artisans', badge: artisans.length },
     { id: 'users', label: 'Users', badge: counts.users },
+    { id: 'jobs', label: 'Jobs', badge: counts.jobs },
   ]
 
   return (
     <AppShell>
       <PageHeader
         title="Admin Panel"
-        subtitle="Approve artisans. Manage users."
+        subtitle="Approve artisans. Manage users. Watch jobs."
         onBack
         backView={VIEWS.ACCOUNT}
         right={(
@@ -376,6 +384,8 @@ const Admin = () => {
               <StatCard icon={Clock} label="Pending artisans" value={counts.pending} tone="bg-amber/10 text-amber" />
               <StatCard icon={BadgeCheck} label="Approved artisans" value={counts.approved} tone="bg-green-lt text-brand" />
               <StatCard icon={UserX} label="Suspended users" value={counts.suspended} tone="bg-red-50 text-danger" />
+              <StatCard icon={ClipboardList} label="Total jobs" value={counts.jobs} tone="bg-surface text-navy border border-border" />
+              <StatCard icon={Clock} label="Jobs awaiting quote" value={counts.awaitingQuote} tone="bg-amber/10 text-amber" />
             </div>
           )}
         </section>
@@ -459,6 +469,53 @@ const Admin = () => {
                   </div>
                 ) : (
                   <div className="flex flex-col gap-3">{filteredArtisans.map(artisanCard)}</div>
+                )}
+              </section>
+            )}
+
+            {tab === 'jobs' && (
+              <section aria-label="All jobs">
+                <h2 className="section-title">All jobs</h2>
+                <p className="text-sm text-ink-3 mb-3 leading-relaxed">
+                  Read only for now. Open a job chat from the chats page if you are part of the job.
+                </p>
+                {jobsError ? (
+                  <div className="card p-8 text-center">
+                    <h3 className="text-md font-bold text-ink">Jobs could not load</h3>
+                    <p className="text-sm text-ink-3 mt-1">
+                      The booking database step may not be live yet.
+                    </p>
+                  </div>
+                ) : jobs.length === 0 ? (
+                  <div className="card p-8 text-center">
+                    <span className="inline-flex w-12 h-12 rounded-full bg-green-lt text-brand items-center justify-center">
+                      <ClipboardList size={24} />
+                    </span>
+                    <h3 className="text-md font-bold text-ink mt-3">No jobs yet</h3>
+                    <p className="text-sm text-ink-3 mt-1">Booking requests will show here.</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {jobs.map((job) => (
+                      <article key={job.id} className="card p-4 flex flex-col gap-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-bold text-ink truncate">{job.skill || 'Service Request'}</p>
+                          <JobStatusBadge status={job.status} />
+                        </div>
+                        <p className="text-sm text-ink-2">
+                          {job.homeownerName} booked {job.artisanName}
+                        </p>
+                        <p className="text-xs text-ink-3 leading-relaxed">{job.description}</p>
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-3">
+                          <span>{job.scheduledDate ? formatDate(`${job.scheduledDate}T00:00:00`) : ''}</span>
+                          <span>{[job.area, job.state].filter(Boolean).join(', ')}</span>
+                          {job.quoteAmount !== null && job.quoteAmount !== undefined && (
+                            <span className="font-bold text-brand">Quote {formatNaira(job.quoteAmount)}</span>
+                          )}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
                 )}
               </section>
             )}

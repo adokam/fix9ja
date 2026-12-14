@@ -1,12 +1,13 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { useProviders } from '../hooks/useProviders'
 import ProviderCard from '../components/features/ProviderCard'
 import ServiceSearch from '../components/features/ServiceSearch'
 import { SERVICE_CATEGORIES_GROUPED } from '../utils/serviceCatalog'
-import { SUPPORT_EMAIL, SUPPORT_WHATSAPP, SUPPORT_HOURS, REFERRAL_BONUS } from '../utils/constants'
-import { COMING_NEXT_MESSAGE } from '../lib/comingNext'
+import { SUPPORT_EMAIL, SUPPORT_WHATSAPP, SUPPORT_HOURS, REFERRAL_BONUS, NIGERIAN_STATES } from '../utils/constants'
+import { filterProvidersByState, sortProvidersByLocation } from '../utils/location'
+import BookingModal from '../components/features/BookingModal'
 import toast from 'react-hot-toast'
 
 // Format the WhatsApp number from constants for display.
@@ -61,6 +62,25 @@ const Landing = () => {
   const { providers, loading: providersLoading, loadError: providersError } = useProviders(null, null)
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [bookingProvider, setBookingProvider] = useState(null)
+  const [scope, setScope] = useState('all')
+  const [selectedState, setSelectedState] = useState('')
+  const [locationTouched, setLocationTouched] = useState(false)
+
+  useEffect(() => {
+    if (locationTouched) return
+    if (userProfile?.state) {
+      setSelectedState(userProfile.state)
+      setScope('near')
+    }
+  }, [userProfile?.state, locationTouched])
+
+  const visibleProviders = useMemo(() => {
+    const scoped = scope === 'near' && selectedState
+      ? filterProvidersByState(providers, selectedState)
+      : providers
+    return sortProvidersByLocation(scoped, { state: selectedState || null })
+  }, [providers, scope, selectedState])
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20)
@@ -73,15 +93,19 @@ const Landing = () => {
     goView(view, params)
   }
 
-  const handleBook = () => {
+  const handleBook = (provider) => {
     if (!currentUser || !userProfile) {
       go(VIEWS.AUTH, {
         tab: 'signin',
-        reason: 'Sign in to book an artisan. Booking opens in a later step.',
+        reason: 'Sign in to book an artisan.',
       })
       return
     }
-    toast.error(COMING_NEXT_MESSAGE)
+    if (provider.id === currentUser.id) {
+      toast.error('You cannot book yourself. Pick another artisan.')
+      return
+    }
+    setBookingProvider(provider)
   }
 
   const navLinks = [
@@ -104,7 +128,7 @@ const Landing = () => {
     {
       icon: <IconUsers />,
       title: 'Register as Artisan',
-      desc: 'Set up your artisan profile now so customers can find you when booking opens.',
+      desc: 'Set up your artisan profile now so customers near you can find you and book you.',
       action: 'Create artisan profile',
       color: '#FEF9EE',
       stroke: '#C89B3C',
@@ -122,7 +146,7 @@ const Landing = () => {
     {
       icon: <IconShield />,
       title: 'Safer Payment',
-      desc: 'See how protected payment will work once booking opens on Fix9ja.',
+      desc: 'After you accept a quote, payment goes into escrow inside Fix9ja before work starts.',
       action: 'How it works',
       color: '#F5F3FF',
       stroke: '#8B5CF6',
@@ -134,7 +158,7 @@ const Landing = () => {
     { num: '01', title: 'Browse Artisans', desc: 'Search services or browse approved artisans. No account needed.', onClick: () => go(VIEWS.SERVICES) },
     { num: '02', title: 'Create Free Account', desc: 'Sign up free with your email. Confirm your email to finish.', onClick: () => go(VIEWS.AUTH, { tab: 'signup' }) },
     { num: '03', title: 'Set Up Your Profile', desc: 'Homeowners keep one account. Artisans add a skill profile.', onClick: () => go(VIEWS.AUTH, { tab: 'signup', mode: 'artisan' }) },
-    { num: '04', title: 'Booking Comes Next', desc: 'Chat, booking plus protected payment open in later steps.', onClick: () => go(VIEWS.HOW_IT_WORKS) },
+    { num: '04', title: 'Book and Chat', desc: 'Send photos plus details. Get a quote. Negotiate in chat.', onClick: () => go(VIEWS.SERVICES) },
   ]
 
   const categories = Object.entries(SERVICE_CATEGORIES_GROUPED)
@@ -403,6 +427,45 @@ const Landing = () => {
             </button>
           </div>
 
+          <div className="flex flex-col sm:flex-row gap-2 mb-6">
+            <div className="flex bg-white border border-border rounded-full p-1 flex-1" role="tablist" aria-label="Artisan location">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={scope === 'near'}
+                disabled={!selectedState}
+                onClick={() => { setLocationTouched(true); setScope('near') }}
+                className={`flex-1 min-h-[44px] rounded-full text-sm font-bold transition-all disabled:opacity-40 ${scope === 'near' ? 'bg-navy text-white' : 'text-ink-3'}`}
+              >
+                Near me{selectedState ? ` (${selectedState})` : ''}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={scope === 'all'}
+                onClick={() => { setLocationTouched(true); setScope('all') }}
+                className={`flex-1 min-h-[44px] rounded-full text-sm font-bold transition-all ${scope === 'all' ? 'bg-navy text-white' : 'text-ink-3'}`}
+              >
+                All Nigeria
+              </button>
+            </div>
+            <select
+              className="input-field sm:w-56 min-h-[44px]"
+              value={selectedState}
+              onChange={(e) => {
+                setLocationTouched(true)
+                setSelectedState(e.target.value)
+                if (e.target.value) setScope('near')
+              }}
+              aria-label="Your state"
+            >
+              <option value="">Select your state</option>
+              {NIGERIAN_STATES.map((item) => (
+                <option key={item} value={item}>{item}</option>
+              ))}
+            </select>
+          </div>
+
           {providersLoading ? (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="Loading artisans">
               {[1, 2, 3].map((i) => (
@@ -426,13 +489,27 @@ const Landing = () => {
                 Browse Services
               </button>
             </div>
-          ) : providers.length === 0 ? (
+          ) : visibleProviders.length === 0 ? (
             <div className="bg-white border border-border rounded-md p-6 sm:p-8 text-center">
-              <p className="text-lg font-bold text-ink mb-2">No approved artisans yet</p>
-              <p className="text-sm text-ink-3 leading-relaxed max-w-md mx-auto mb-5">
-                Fix9ja is still early. Approved artisan profiles will show here as skilled workers join.
-                Pick a category to look around or set up your own artisan profile.
+              <p className="text-lg font-bold text-ink mb-2">
+                {scope === 'near' && selectedState
+                  ? `No approved artisans in ${selectedState} yet`
+                  : 'No approved artisans yet'}
               </p>
+              <p className="text-sm text-ink-3 leading-relaxed max-w-md mx-auto mb-5">
+                {scope === 'near' && selectedState
+                  ? 'You can look across All Nigeria or set up your own artisan profile.'
+                  : 'Fix9ja is still early. Approved artisan profiles will show here as skilled workers join.'}
+              </p>
+              {scope === 'near' && selectedState && (
+                <button
+                  type="button"
+                  onClick={() => { setLocationTouched(true); setScope('all') }}
+                  className="btn-primary px-8 min-h-[48px] mb-4"
+                >
+                  See All Nigeria
+                </button>
+              )}
               <div className="flex flex-wrap gap-2 justify-center mb-6">
                 {categories.slice(0, 6).map(([category]) => (
                   <button
@@ -455,12 +532,12 @@ const Landing = () => {
             </div>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {providers.slice(0, 6).map((provider) => (
+              {visibleProviders.slice(0, 6).map((provider) => (
                 <ProviderCard
                   key={provider.id}
                   provider={provider}
                   onViewProfile={() => go(VIEWS.ARTISAN_PROFILE, { provider })}
-                  onBook={handleBook}
+                  onBook={() => handleBook(provider)}
                 />
               ))}
             </div>
@@ -560,18 +637,18 @@ const Landing = () => {
               <p className="text-sm font-bold text-brand uppercase tracking-widest mb-2">Early Days</p>
               <h2 className="text-2xl md:text-3xl font-bold text-ink mb-3">Built for Nigeria. Growing step by step.</h2>
               <p className="text-sm text-ink-3 leading-relaxed mb-4">
-                Fix9ja is new. Accounts plus artisan profiles work today.
-                Booking, chat, wallet plus bill payment come in later steps.
+                Fix9ja is new. Accounts, artisan profiles, booking plus chat work today.
+                Escrow payment, wallet plus bill payment come in later steps.
                 We would rather tell you plainly than promise what is not ready.
               </p>
               <p className="text-sm text-ink-3 leading-relaxed">
                 Join early as a homeowner or as a skilled worker.
-                Your profile will be ready when booking opens.
+                Book an artisan near you or get found by customers near you.
               </p>
             </div>
             <div className="flex flex-col gap-3">
               {[
-                { title: 'For homeowners', desc: 'Browse approved artisans now. Create a free account for later booking.', onClick: () => go(VIEWS.SERVICES), action: 'Browse artisans' },
+                { title: 'For homeowners', desc: 'Browse approved artisans now. Create a free account and book an artisan near you.', onClick: () => go(VIEWS.SERVICES), action: 'Browse artisans' },
                 { title: 'For artisans', desc: 'Add your skill profile now so customers can find you here.', onClick: () => go(VIEWS.AUTH, { tab: 'signup', mode: 'artisan' }), action: 'Register as artisan' },
                 { title: 'Questions first?', desc: `Talk to support ${SUPPORT_HOURS}.`, onClick: () => go(VIEWS.CONTACT), action: 'Contact us' },
               ].map((card) => (
@@ -683,6 +760,11 @@ const Landing = () => {
         </div>
       </footer>
 
+      <BookingModal
+        open={Boolean(bookingProvider)}
+        onClose={() => setBookingProvider(null)}
+        provider={bookingProvider}
+      />
     </div>
   )
 }

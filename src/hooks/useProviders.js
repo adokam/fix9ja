@@ -52,5 +52,5 @@ export const useProviders = (initialSkill = null, userCoords = null) => {
     })
 
   const clearFilters = useCallback(() => { setSearchTerm(''); setSkillFilter(null) }, [])
-  return { providers, loading, loadError, searchTerm, setSearchTerm, skillFilter, setSkillFilter, clearFilters }
+  return { providers, allProviders, loading, loadError, searchTerm, setSearchTerm, skillFilter, setSkillFilter, clearFilters }
 }

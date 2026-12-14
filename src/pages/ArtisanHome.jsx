@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { Bell, ChevronRight, Inbox, Wrench, Pencil, Repeat } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import WalletCard from '../components/features/WalletCard'
@@ -11,7 +11,8 @@ import { useApp } from '../context/AppContext'
 import { useWallet } from '../hooks/useWallet'
 import { useNotifications } from '../hooks/useNotifications'
 import { getFirstName, formatNaira, formatRelativeTime } from '../utils/format'
-import { JOB_STATUS } from '../utils/constants'
+import { JOB_STATUS, ACTIVE_JOB_STATUSES } from '../utils/constants'
+import { fetchMyJobs, subscribeToMyJobs } from '../supabase/jobs'
 
 const STATUS_COPY = {
   approved: { badge: 'Approved', variant: 'success', title: 'Your artisan profile is live', message: 'Homeowners can see you in the services list.' },
@@ -45,16 +46,33 @@ const CompactEmpty = ({ Icon, title, message }) => (
 // Artisan home. Profile and status first. Requests and active jobs next.
 // Earnings strip stays compact while the wallet is not ready.
 const ArtisanHome = () => {
-  const { userProfile, providerProfile, isKycVerified } = useAuth()
+  const { currentUser, userProfile, providerProfile, isKycVerified } = useAuth()
   const { goView, VIEWS, switchMode, MODES } = useApp()
   const { balance, totalEarned } = useWallet()
   const { unreadCount } = useNotifications()
   const [showSwitch, setShowSwitch] = useState(false)
 
-  // Jobs come in a later step. Requests and active jobs show empty states.
-  const jobs = []
-  const openRequests = jobs.filter((j) => j.status === JOB_STATUS.OPEN && !j.artisanId)
-  const activeJobs = jobs.filter((j) => j.status !== JOB_STATUS.COMPLETED && j.status !== JOB_STATUS.OPEN)
+  const [jobs, setJobs] = useState([])
+
+  const load = useCallback(async () => {
+    if (!currentUser?.id) return
+    try {
+      setJobs(await fetchMyJobs(currentUser.id, 'artisan'))
+    } catch (err) {
+      console.error('[ArtisanHome] jobs load failed', err)
+    }
+  }, [currentUser?.id])
+
+  useEffect(() => { load() }, [load])
+
+  useEffect(() => {
+    if (!currentUser?.id) return undefined
+    return subscribeToMyJobs(currentUser.id, load)
+  }, [currentUser?.id, load])
+
+  const openRequests = jobs.filter((j) => j.status === JOB_STATUS.PENDING_QUOTE)
+  const activeJobs = jobs.filter((j) =>
+    ACTIVE_JOB_STATUSES.includes(j.status) && j.status !== JOB_STATUS.PENDING_QUOTE)
 
   const firstName = getFirstName(userProfile?.fullName)
   const rating = providerProfile?.rating || userProfile?.rating || 0
@@ -140,7 +158,7 @@ const ArtisanHome = () => {
             <CompactEmpty
               Icon={Inbox}
               title="No new requests"
-              message="Job requests come in the next step of the rebuild."
+              message="Booking requests from homeowners near you will show here."
             />
           ) : (
             <div className="flex flex-col gap-3">
@@ -154,7 +172,7 @@ const ArtisanHome = () => {
                     <p className="text-sm font-bold text-ink truncate flex-1">{job.skill || 'Service Request'}</p>
                     <JobStatusBadge status={job.status} />
                   </div>
-                  <p className="text-xs text-ink-3">{job.userName || 'Homeowner'}{job.userState ? ` · ${job.userState}` : ''}</p>
+                  <p className="text-xs text-ink-3">{job.homeownerName || 'Homeowner'}{job.state ? ` · ${job.state}` : ''}</p>
                   {job.createdAt && <p className="text-xs text-ink-4 mt-1">{formatRelativeTime(job.createdAt)}</p>}
                 </button>
               ))}
@@ -172,7 +190,7 @@ const ArtisanHome = () => {
             <CompactEmpty
               Icon={Wrench}
               title="No active jobs"
-              message="Jobs you accept will show here after jobs open."
+              message="Quoted plus accepted jobs will show here."
             />
           ) : (
             <div className="flex flex-col gap-3">
@@ -186,7 +204,7 @@ const ArtisanHome = () => {
                     <p className="text-sm font-bold text-ink truncate flex-1">{job.skill || 'Service Request'}</p>
                     <JobStatusBadge status={job.status} />
                   </div>
-                  <p className="text-xs text-ink-3">{job.userName || 'Homeowner'}{job.userState ? ` · ${job.userState}` : ''}</p>
+                  <p className="text-xs text-ink-3">{job.homeownerName || 'Homeowner'}{job.state ? ` · ${job.state}` : ''}</p>
                 </button>
               ))}
             </div>

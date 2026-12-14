@@ -1,69 +1,105 @@
-import React from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { MessageSquare } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import PageHeader from '../components/layout/PageHeader'
 import Avatar from '../components/ui/Avatar'
+import EmptyState from '../components/ui/EmptyState'
 import { JobStatusBadge } from '../components/ui/Badge'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { formatRelativeTime } from '../utils/format'
+import { fetchChatList, subscribeToMyJobs } from '../supabase/jobs'
 
-// Chat comes in the next step. One clear empty state. No repeated banners.
+// Chat list. One chat per job. Last message shows where one exists.
 const Chat = () => {
-  const { isArtisan } = useAuth()
+  const { currentUser } = useAuth()
   const { goView, VIEWS } = useApp()
-  const jobs = []
+  const [rows, setRows] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
 
-  const getOtherPartyName = (job) => (isArtisan ? job.userName || 'Homeowner' : job.artisanName || 'Artisan')
+  const load = useCallback(async () => {
+    if (!currentUser?.id) return
+    try {
+      const data = await fetchChatList(currentUser.id)
+      setRows(data)
+      setLoadError('')
+    } catch (err) {
+      console.error('[Chat] load failed', err)
+      setLoadError('Chats could not load. Please check your network then try again.')
+    } finally {
+      setLoading(false)
+    }
+  }, [currentUser?.id])
+
+  useEffect(() => { load() }, [load])
+
+  useEffect(() => {
+    if (!currentUser?.id) return undefined
+    return subscribeToMyJobs(currentUser.id, load)
+  }, [currentUser?.id, load])
 
   return (
     <AppShell>
-      <PageHeader title="Chats" />
+      <PageHeader title="Chats" subtitle="One chat for every job" />
 
-      <div className="px-content pt-5 pb-8">
-        {jobs.length === 0 ? (
-          <div className="card p-6 text-center">
-            <span className="w-12 h-12 rounded-full bg-surface flex items-center justify-center mx-auto mb-3 text-ink-3">
-              <MessageSquare size={24} strokeWidth={1.6} />
-            </span>
-            <h2 className="text-base font-bold text-ink mb-1">No chats yet</h2>
-            <p className="text-sm text-ink-3 leading-relaxed mb-5">
-              Chat comes in the next step. Your talks {isArtisan ? 'with homeowners' : 'with artisans'} will show here.
-            </p>
-            {!isArtisan && (
-              <button onClick={() => goView(VIEWS.SERVICES)} className="btn-primary w-full py-3.5">
-                Find an Artisan
-              </button>
-            )}
+      <div className="px-content pt-4 pb-8 flex flex-col gap-3">
+        <p className="text-xs text-ink-3 leading-relaxed bg-surface border border-border rounded-md p-3">
+          Keep all talk inside Fix9ja. Phone numbers are blocked in chat so your job stays protected.
+        </p>
+
+        {loading ? (
+          <div className="card p-5 text-center">
+            <p className="text-sm text-ink-3">Loading chats...</p>
+          </div>
+        ) : loadError ? (
+          <div className="card p-5 text-center">
+            <p className="text-base font-bold text-ink mb-1">Chats could not load</p>
+            <p className="text-sm text-ink-3 mb-4">{loadError}</p>
+            <button type="button" onClick={load} className="btn-primary px-6 min-h-[44px]">
+              Try Again
+            </button>
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="card">
+            <EmptyState
+              icon={<MessageSquare size={28} strokeWidth={1.6} />}
+              title="No chats yet"
+              message="Book an artisan to start a job chat. Artisans see chats from booking requests sent to them."
+              action={{ label: 'Find an Artisan', onClick: () => goView(VIEWS.SERVICES) }}
+              compact
+            />
           </div>
         ) : (
-          <div className="card overflow-hidden divide-y divide-border">
-            {jobs.map((job) => (
+          rows.map(({ job, lastMessage }) => {
+            const isHomeowner = job.homeownerId === currentUser.id
+            const otherName = isHomeowner ? job.artisanName : job.homeownerName
+            const otherPhoto = isHomeowner ? job.artisanPhotoURL : job.homeownerPhotoURL
+            return (
               <button
                 key={job.id}
+                type="button"
                 onClick={() => goView(VIEWS.CHAT_ACTIVE, { jobId: job.id })}
-                className="flex items-center gap-3 p-4 w-full text-left hover:bg-surface active:bg-surface transition-colors"
+                className="card flex items-center gap-3 p-3 text-left w-full active:bg-surface transition-colors"
               >
-                <Avatar
-                  src={isArtisan ? job.userPhotoURL : job.artisanPhotoURL || job.artisanAvatarUrl}
-                  name={getOtherPartyName(job)}
-                  size="md"
-                />
-                <span className="flex-1 min-w-0">
-                  <span className="flex items-center justify-between gap-2 mb-0.5">
-                    <span className="text-sm font-bold text-ink truncate">{getOtherPartyName(job)}</span>
-                    {job.createdAt && (
-                      <span className="text-2xs text-ink-4 flex-shrink-0">{formatRelativeTime(job.createdAt)}</span>
-                    )}
-                  </span>
+                <Avatar src={otherPhoto} name={otherName} size="md" />
+                <span className="flex-1 min-w-0 block">
                   <span className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-ink-3 truncate">{job.skill || 'Service Request'}</span>
+                    <span className="text-sm font-bold text-ink truncate">{otherName}</span>
+                    <span className="text-2xs text-ink-4 flex-shrink-0">
+                      {formatRelativeTime(lastMessage?.createdAt || job.createdAt)}
+                    </span>
+                  </span>
+                  <span className="block text-xs text-ink-3 truncate mt-0.5">
+                    {job.skill} · {lastMessage ? lastMessage.body : 'No messages yet. Say hello.'}
+                  </span>
+                  <span className="block mt-1.5">
                     <JobStatusBadge status={job.status} />
                   </span>
                 </span>
               </button>
-            ))}
-          </div>
+            )
+          })
         )}
       </div>
     </AppShell>

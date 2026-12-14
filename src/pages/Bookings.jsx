@@ -1,316 +1,134 @@
-import React, { useEffect, useState } from 'react'
-import { AlertTriangle, ClipboardList, CheckCircle2, Scale, Calendar, MessageCircle } from 'lucide-react'
+import React, { useCallback, useEffect, useState } from 'react'
+import toast from 'react-hot-toast'
+import { ClipboardList, CheckCircle2, XCircle } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import PageHeader from '../components/layout/PageHeader'
 import Modal from '../components/ui/Modal'
 import Spinner from '../components/ui/Spinner'
 import EmptyState from '../components/ui/EmptyState'
-import { JobStatusBadge } from '../components/ui/Badge'
+import JobCard from '../components/features/JobCard'
 import { JobCardSkeleton } from '../components/ui/SkeletonLoader'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
-import { useJob } from '../hooks/useJob'
-import { useWallet } from '../hooks/useWallet'
-import { formatNaira, formatRelativeTime, formatDate, formatTime } from '../utils/format'
-import { JOB_STATUS, DISPUTE_REASONS, SUPPORT_WHATSAPP } from '../utils/constants'
+import { JOB_STATUS, ACTIVE_JOB_STATUSES } from '../utils/constants'
+import { formatNaira } from '../utils/format'
+import {
+  fetchMyJobs, acceptQuote, rejectQuote, cancelJob, subscribeToMyJobs,
+} from '../supabase/jobs'
 
-// =============================================
-// JOB CARD
-// =============================================
-const BookingCard = ({ job, onOpen, onPay, onConfirm, onDispute, walletBalance, actionLoading }) => {
-  const canPay      = job.status === JOB_STATUS.LOCKED
-  const canConfirm  = job.status === JOB_STATUS.JOB_DONE_REQUESTED
-  const canDispute  = [JOB_STATUS.PAID, JOB_STATUS.IN_PROGRESS, JOB_STATUS.JOB_DONE_REQUESTED].includes(job.status)
-  const isComplete  = job.status === JOB_STATUS.COMPLETED
-  const isDisputed  = job.status === JOB_STATUS.DISPUTED
-  const isResolved  = job.status === JOB_STATUS.RESOLVED
-  const hasQuote    = job.quoteAmount > 0
-  const canAfford   = walletBalance >= (job.quoteAmount || 0)
-
-  return (
-    <div className="card p-4">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-2 mb-2">
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-bold text-ink truncate">{job.skill || 'Service Request'}</p>
-          <p className="text-xs text-ink-3 mt-0.5">
-            {job.artisanName || 'Awaiting artisan'} {job.createdAt ? `· ${formatRelativeTime(job.createdAt)}` : ''}
-          </p>
-        </div>
-        <JobStatusBadge status={job.status} />
-      </div>
-
-      {/* Description */}
-      {job.description && (
-        <p className="text-sm text-ink-2 mb-3 line-clamp-2 leading-snug">{job.description}</p>
-      )}
-
-      {/* Quote amount */}
-      {hasQuote && !isComplete && (
-        <div
-          className="rounded-sm p-3 mb-3 flex items-center justify-between"
-          style={{ background: '#F0FDF4', border: '1px solid #bbf7d0' }}
-        >
-          <div>
-            <p className="text-xs text-brand font-semibold">Quote Amount</p>
-            <p className="text-base font-bold text-brand">{formatNaira(job.quoteAmount)}</p>
-          </div>
-          {job.quoteNote && (
-            <p className="text-xs text-ink-3 text-right max-w-[50%] italic">"{job.quoteNote}"</p>
-          )}
-        </div>
-      )}
-
-      {/* Scheduled appointment */}
-      {job.scheduledAt && !isComplete && (() => {
-        const d = job.scheduledAt?.toDate ? job.scheduledAt.toDate() : new Date(job.scheduledAt)
-        if (isNaN(d.getTime())) return null
-        return (
-          <div
-            className="rounded-sm p-2.5 mb-3 flex items-center gap-2"
-            style={{ background: '#EFF6FF', border: '1px solid #bfdbfe' }}
-          >
-            <Calendar size={14} className="flex-shrink-0" style={{ color: '#1D4ED8' }} />
-            <p className="text-xs font-semibold" style={{ color: '#1D4ED8' }}>
-              {formatDate(d)} at {formatTime(d)}
-            </p>
-          </div>
-        )
-      })()}
-
-      {/* Dispute summary */}
-      {(isDisputed || isResolved) && (
-        <div
-          className="rounded-sm p-3 mb-3 flex items-start gap-2"
-          style={{
-            background: isResolved ? '#F0FDF4' : '#FEF2F2',
-            border:    `1px solid ${isResolved ? '#bbf7d0' : '#fecaca'}`,
-          }}
-        >
-          <Scale
-            size={16}
-            className="flex-shrink-0 mt-0.5"
-            style={{ color: isResolved ? '#2A5A27' : '#EF4444' }}
-          />
-          <div className="flex-1 min-w-0">
-            <p
-              className="text-xs font-bold leading-tight"
-              style={{ color: isResolved ? '#2A5A27' : '#EF4444' }}
-            >
-              {isResolved ? 'Dispute resolved' : 'Dispute under review'}
-            </p>
-            {job.disputeReason && (
-              <p className="text-xs text-ink-2 mt-1 leading-snug">
-                <span className="font-semibold">Reason:</span> {job.disputeReason}
-              </p>
-            )}
-            <p className="text-2xs text-ink-3 mt-1 leading-snug">
-              {isResolved
-                ? 'Funds have been settled by support.'
-                : 'Funds are frozen. Support replies within 24 hours.'}
-            </p>
-            {!isResolved && (
-              <a
-                href={`https://wa.me/${SUPPORT_WHATSAPP}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-2xs font-bold text-brand mt-2"
-              >
-                <MessageCircle size={12} /> Contact support
-              </a>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Insufficient balance warning */}
-      {canPay && !canAfford && (
-        <div
-          className="rounded-sm p-2.5 mb-3 flex items-center gap-2"
-          style={{ background: '#FEF2F2', border: '1px solid #fecaca' }}
-        >
-          <AlertTriangle size={14} className="text-danger flex-shrink-0" />
-          <p className="text-xs text-danger">
-            Insufficient balance. Fund your wallet to pay.
-          </p>
-        </div>
-      )}
-
-      {/* Action buttons */}
-      <div className="flex gap-2 flex-wrap">
-        <button
-          onClick={() => onOpen(job)}
-          className="flex-1 border border-border rounded-full py-2 text-sm font-bold text-ink-2 hover:bg-surface active:scale-95 transition-all min-w-[80px]"
-        >
-          Open Chat
-        </button>
-
-        {canPay && (
-          <button
-            onClick={() => onPay(job)}
-            disabled={!canAfford || actionLoading === job.id}
-            className="flex-1 btn-primary py-2 text-sm min-w-[80px]"
-          >
-            {actionLoading === job.id
-              ? <Spinner size="sm" color="white" />
-              : `Pay ${formatNaira(job.quoteAmount)}`
-            }
-          </button>
-        )}
-
-        {canConfirm && (
-          <button
-            onClick={() => onConfirm(job)}
-            disabled={actionLoading === job.id}
-            className="flex-1 btn-primary py-2 text-sm min-w-[80px]"
-          >
-            {actionLoading === job.id
-              ? <Spinner size="sm" color="white" />
-              : 'Confirm Done'
-            }
-          </button>
-        )}
-
-        {canDispute && (
-          <button
-            onClick={() => onDispute(job)}
-            className="flex-shrink-0 border border-danger/30 rounded-full py-2 px-3 text-xs font-bold text-danger hover:bg-red-50 active:scale-95 transition-all"
-          >
-            Dispute
-          </button>
-        )}
-      </div>
-    </div>
-  )
-}
-
-// =============================================
-// DISPUTE MODAL
-// =============================================
-const DisputeModal = ({ open, onClose, job, onSubmit, loading }) => {
-  const [reason, setReason] = useState('')
-  const [error,  setError]  = useState('')
-
-  const handleSubmit = () => {
-    if (!reason) { setError('Please select a reason for the dispute.'); return }
-    onSubmit(job?.id, reason)
-  }
-
-  const handleClose = () => { setReason(''); setError(''); onClose() }
-
-  return (
-    <Modal open={open} onClose={handleClose} title="Open a Dispute" showHandle showClose>
-      <div className="flex flex-col gap-4 pb-2">
-        <p className="text-sm text-ink-2">
-          Select the reason for your dispute. Fix9ja support will review and resolve within 24 hours.
-        </p>
-
-        <div className="flex flex-col gap-2">
-          {DISPUTE_REASONS.map((r) => (
-            <button
-              key={r}
-              onClick={() => { setReason(r); setError('') }}
-              className={`p-3 rounded-sm border text-left text-sm font-semibold transition-all ${
-                reason === r
-                  ? 'border-danger bg-red-50 text-danger'
-                  : 'border-border text-ink-2 hover:border-danger/30'
-              }`}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
-
-        {error && <p className="text-xs text-danger">{error}</p>}
-
-        <div
-          className="rounded-sm p-3 flex items-start gap-2"
-          style={{ background: '#FEF9EE' }}
-        >
-          <AlertTriangle size={16} className="text-amber flex-shrink-0 mt-0.5" />
-          <p className="text-xs text-ink-2 leading-relaxed">
-            Funds are frozen during a dispute. Do not open a dispute unless you have a genuine issue.
-          </p>
-        </div>
-
-        <button
-          onClick={handleSubmit}
-          disabled={loading}
-          className="btn-danger w-full py-4"
-        >
-          {loading ? <Spinner size="sm" color="white" /> : 'Open Dispute'}
-        </button>
-        <button onClick={handleClose} className="btn-ghost w-full">Cancel</button>
-      </div>
-    </Modal>
-  )
-}
-
-// =============================================
-// BOOKINGS PAGE
-// =============================================
+// Homeowner bookings. Real jobs from Supabase.
+// Accepting a quote stops at awaiting escrow payment in this step.
 const Bookings = () => {
-  const { currentUser }            = useAuth()
-  const { goView, VIEWS }          = useApp()
-  const { balance }                = useWallet()
-  const { payForJob, confirmComplete, openDispute, loading } = useJob()
+  const { currentUser } = useAuth()
+  const { goView, VIEWS } = useApp()
+  const [jobs, setJobs] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [activeTab, setActiveTab] = useState('active')
+  const [actionLoading, setActionLoading] = useState(null)
+  const [confirmAction, setConfirmAction] = useState(null)
 
-  const jobs = []
-  const jobsLoading = false
-  const [activeTab,    setActiveTab]    = useState('active')
-  const [actionLoading,setActionLoading]= useState(null)
-  const [disputeJob,   setDisputeJob]   = useState(null)
-  const [confirmJob,   setConfirmJob]   = useState(null)
+  const load = useCallback(async () => {
+    if (!currentUser?.id) return
+    try {
+      const rows = await fetchMyJobs(currentUser.id, 'homeowner')
+      setJobs(rows)
+      setLoadError('')
+    } catch (err) {
+      console.error('[Bookings] load failed', err)
+      setLoadError('Bookings could not load. Please check your network then try again.')
+    } finally {
+      setLoading(false)
+    }
+  }, [currentUser?.id])
 
-  const ACTIVE_STATUSES  = [JOB_STATUS.OPEN, JOB_STATUS.QUOTED, JOB_STATUS.LOCKED, JOB_STATUS.PAID, JOB_STATUS.IN_PROGRESS, JOB_STATUS.JOB_DONE_REQUESTED]
-  const activeJobs       = jobs.filter((j) => ACTIVE_STATUSES.includes(j.status))
-  const completedJobs    = jobs.filter((j) => j.status === JOB_STATUS.COMPLETED)
-  const disputedJobs     = jobs.filter((j) => [JOB_STATUS.DISPUTED, JOB_STATUS.RESOLVED].includes(j.status))
+  useEffect(() => { load() }, [load])
 
-  const displayJobs = activeTab === 'active' ? activeJobs : activeTab === 'completed' ? completedJobs : disputedJobs
+  useEffect(() => {
+    if (!currentUser?.id) return undefined
+    return subscribeToMyJobs(currentUser.id, load)
+  }, [currentUser?.id, load])
 
-  const handlePay = async (job) => {
+  const activeJobs = jobs.filter((j) => ACTIVE_JOB_STATUSES.includes(j.status))
+  const completedJobs = jobs.filter((j) => [JOB_STATUS.COMPLETED, JOB_STATUS.RESOLVED].includes(j.status))
+  const cancelledJobs = jobs.filter((j) =>
+    [JOB_STATUS.CANCELLED, JOB_STATUS.REJECTED_BY_ARTISAN].includes(j.status))
+
+  const displayJobs = activeTab === 'active'
+    ? activeJobs
+    : activeTab === 'completed' ? completedJobs : cancelledJobs
+
+  const runAction = async (job, action) => {
     setActionLoading(job.id)
-    await payForJob(job.id)
-    setActionLoading(null)
+    try {
+      const updated = await action()
+      setJobs((prev) => prev.map((row) => (row.id === updated.id ? { ...row, ...updated } : row)))
+      return updated
+    } catch (err) {
+      console.error('[Bookings] action failed', err)
+      toast.error(err.message || 'That change could not save. Please try again.')
+      return null
+    } finally {
+      setActionLoading(null)
+      setConfirmAction(null)
+    }
   }
 
-  const handleConfirm = async (job) => {
-    setConfirmJob(job)
+  const handleAccept = async (job) => {
+    const updated = await runAction(job, () => acceptQuote(job.id))
+    if (updated) toast.success('Quote accepted. Payment into escrow opens in the next step.')
   }
 
-  const handleConfirmSubmit = async () => {
-    if (!confirmJob) return
-    setActionLoading(confirmJob.id)
-    await confirmComplete(confirmJob.id)
-    setActionLoading(null)
-    setConfirmJob(null)
+  const handleRejectQuote = async (job) => {
+    const updated = await runAction(job, () => rejectQuote(job.id))
+    if (updated) toast.success('Quote rejected. Keep negotiating in chat.')
   }
 
-  const handleDisputeSubmit = async (jobId, reason) => {
-    setActionLoading(jobId)
-    await openDispute(jobId, reason)
-    setActionLoading(null)
-    setDisputeJob(null)
+  const handleCancel = async (job) => {
+    const updated = await runAction(job, () => cancelJob(job.id))
+    if (updated) toast.success('Booking cancelled.')
   }
 
-  const TABS = [
-    { key: 'active',    label: 'Active',    count: activeJobs.length },
+  const tabs = [
+    { key: 'active', label: 'Active', count: activeJobs.length },
     { key: 'completed', label: 'Completed', count: completedJobs.length },
-    { key: 'disputed',  label: 'Disputed',  count: disputedJobs.length },
+    { key: 'cancelled', label: 'Cancelled', count: cancelledJobs.length },
   ]
+
+  const confirmCopy = confirmAction?.type === 'accept'
+    ? {
+        title: 'Accept this quote?',
+        body: `You agree to pay ${formatNaira(confirmAction.job.quoteAmount)} into escrow inside Fix9ja. Payment opens in the next step. Work starts after payment is confirmed.`,
+        button: 'Yes, Accept Quote',
+        run: () => handleAccept(confirmAction.job),
+      }
+    : confirmAction?.type === 'rejectQuote'
+      ? {
+          title: 'Reject this quote?',
+          body: 'The quote will be cleared. The artisan can send a fresh quote. Chat stays open so you can keep negotiating.',
+          button: 'Yes, Reject Quote',
+          run: () => handleRejectQuote(confirmAction.job),
+        }
+      : confirmAction?.type === 'cancel'
+        ? {
+            title: 'Cancel this booking?',
+            body: 'The artisan will see this booking as cancelled. This cannot be undone.',
+            button: 'Yes, Cancel Booking',
+            run: () => handleCancel(confirmAction.job),
+          }
+        : null
 
   return (
     <AppShell>
-      <PageHeader title="My Bookings" />
+      <PageHeader title="My Bookings" subtitle="Jobs you booked with artisans" />
 
-      {/* Tabs */}
       <div className="flex gap-1 px-content mt-4 mb-4 overflow-x-auto scroll-smooth-x">
-        {TABS.map((tab) => (
+        {tabs.map((tab) => (
           <button
             key={tab.key}
+            type="button"
             onClick={() => setActiveTab(tab.key)}
-            className={`flex-shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold border transition-all ${
+            className={`flex-shrink-0 flex items-center gap-1.5 px-4 min-h-[44px] rounded-full text-sm font-bold border transition-all ${
               activeTab === tab.key
                 ? 'bg-navy text-white border-navy'
                 : 'bg-white text-ink-3 border-border'
@@ -319,7 +137,7 @@ const Bookings = () => {
             {tab.label}
             {tab.count > 0 && (
               <span
-                className="w-4 h-4 rounded-full flex items-center justify-center text-white font-bold"
+                className="min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-white font-bold"
                 style={{ fontSize: '0.6rem', background: activeTab === tab.key ? 'rgba(255,255,255,0.3)' : '#9CA3AF' }}
               >
                 {tab.count}
@@ -330,63 +148,108 @@ const Bookings = () => {
       </div>
 
       <div className="px-content flex flex-col gap-3 pb-8">
-        {jobsLoading ? (
-          <><JobCardSkeleton /><JobCardSkeleton /><JobCardSkeleton /></>
+        {loading ? (
+          <><JobCardSkeleton /><JobCardSkeleton /></>
+        ) : loadError ? (
+          <div className="card p-5 text-center">
+            <p className="text-base font-bold text-ink mb-1">Bookings could not load</p>
+            <p className="text-sm text-ink-3 mb-4">{loadError}</p>
+            <button type="button" onClick={load} className="btn-primary px-6 min-h-[44px]">
+              Try Again
+            </button>
+          </div>
         ) : displayJobs.length === 0 ? (
           <EmptyState
-            icon={
-              activeTab === 'active'
-                ? <ClipboardList size={28} strokeWidth={1.6} />
-                : activeTab === 'completed'
-                  ? <CheckCircle2 size={28} strokeWidth={1.6} />
-                  : <Scale size={28} strokeWidth={1.6} />
-            }
+            icon={activeTab === 'active'
+              ? <ClipboardList size={28} strokeWidth={1.6} />
+              : activeTab === 'completed'
+                ? <CheckCircle2 size={28} strokeWidth={1.6} />
+                : <XCircle size={28} strokeWidth={1.6} />}
             title={`No ${activeTab} bookings`}
-            message={activeTab === 'active' ? 'Booking comes in the next step. You can browse artisans now.' : `Your ${activeTab} jobs will appear here after bookings open.`}
-            action={activeTab === 'active' ? { label: 'Find an Artisan', onClick: () => goView(VIEWS.SERVICES) } : undefined}
+            message={activeTab === 'active'
+              ? 'Pick an artisan and send a booking request. The artisan will quote after seeing your job.'
+              : `Your ${activeTab} bookings will show here.`}
+            action={activeTab === 'active'
+              ? { label: 'Find an Artisan', onClick: () => goView(VIEWS.SERVICES) }
+              : undefined}
             compact
           />
         ) : (
           displayJobs.map((job) => (
-            <BookingCard
-              key={job.id}
-              job={job}
-              walletBalance={balance}
-              onOpen={(j) => goView(VIEWS.CHAT_ACTIVE, { jobId: j.id })}
-              onPay={handlePay}
-              onConfirm={handleConfirm}
-              onDispute={(j) => setDisputeJob(j)}
-              actionLoading={actionLoading}
-            />
+            <JobCard key={job.id} job={job} viewAs="homeowner">
+              <div className="flex gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => goView(VIEWS.CHAT_ACTIVE, { jobId: job.id })}
+                  className="flex-1 border border-border rounded-full py-2 min-h-[44px] text-sm font-bold text-ink-2 hover:bg-surface active:scale-95 transition-all min-w-[100px]"
+                >
+                  Open Chat
+                </button>
+
+                {job.status === JOB_STATUS.QUOTED && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={actionLoading === job.id}
+                      onClick={() => setConfirmAction({ type: 'accept', job })}
+                      className="flex-1 btn-primary py-2 min-h-[44px] text-sm min-w-[110px]"
+                    >
+                      {actionLoading === job.id ? <Spinner size="sm" color="white" /> : 'Accept Quote'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={actionLoading === job.id}
+                      onClick={() => setConfirmAction({ type: 'rejectQuote', job })}
+                      className="flex-shrink-0 border border-border rounded-full py-2 px-4 min-h-[44px] text-sm font-bold text-ink-2 hover:bg-surface active:scale-95 transition-all"
+                    >
+                      Reject Quote
+                    </button>
+                  </>
+                )}
+
+                {[JOB_STATUS.PENDING_QUOTE, JOB_STATUS.QUOTED].includes(job.status) && (
+                  <button
+                    type="button"
+                    disabled={actionLoading === job.id}
+                    onClick={() => setConfirmAction({ type: 'cancel', job })}
+                    className="flex-shrink-0 border border-danger/30 rounded-full py-2 px-4 min-h-[44px] text-sm font-bold text-danger hover:bg-red-50 active:scale-95 transition-all"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </JobCard>
           ))
         )}
       </div>
 
-      {/* Confirm complete modal */}
       <Modal
-        open={!!confirmJob}
-        onClose={() => setConfirmJob(null)}
-        title="Confirm Job Complete?"
+        open={Boolean(confirmCopy)}
+        onClose={() => setConfirmAction(null)}
+        title={confirmCopy?.title}
         showHandle
       >
-        <p className="text-sm text-ink-2 mb-5">
-          By confirming, you release <span className="font-bold text-brand">{formatNaira(confirmJob?.artisanPayout || 0)}</span> to {confirmJob?.artisanName}. This cannot be undone.
-        </p>
-        <div className="flex flex-col gap-3">
-          <button onClick={handleConfirmSubmit} disabled={loading} className="btn-primary w-full py-4">
-            {loading ? <Spinner size="sm" color="white" /> : 'Yes, Release Payment'}
-          </button>
-          <button onClick={() => setConfirmJob(null)} className="btn-outline w-full">Cancel</button>
+        <div className="px-5 pb-6">
+          <p className="text-sm text-ink-2 leading-relaxed mb-5">{confirmCopy?.body}</p>
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={confirmCopy?.run}
+              disabled={Boolean(actionLoading)}
+              className="btn-primary w-full py-4"
+            >
+              {actionLoading ? <Spinner size="sm" color="white" /> : confirmCopy?.button}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmAction(null)}
+              className="btn-outline w-full py-3"
+            >
+              Go Back
+            </button>
+          </div>
         </div>
       </Modal>
-
-      <DisputeModal
-        open={!!disputeJob}
-        onClose={() => setDisputeJob(null)}
-        job={disputeJob}
-        onSubmit={handleDisputeSubmit}
-        loading={loading}
-      />
     </AppShell>
   )
 }

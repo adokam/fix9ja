@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { Bell, ChevronRight, Zap, Wrench, Snowflake, Sparkles, Smartphone, Wifi, Lightbulb, Tv, ClipboardList, MessageSquare } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import WalletCard from '../components/features/WalletCard'
@@ -10,7 +10,8 @@ import { useApp } from '../context/AppContext'
 import { useWallet } from '../hooks/useWallet'
 import { useNotifications } from '../hooks/useNotifications'
 import { getGreeting, getFirstName, formatRelativeTime } from '../utils/format'
-import { JOB_STATUS } from '../utils/constants'
+import { ACTIVE_JOB_STATUSES } from '../utils/constants'
+import { fetchMyJobs, fetchChatList, subscribeToMyJobs } from '../supabase/jobs'
 
 const SERVICE_ITEMS = [
   { label: 'Electrician', Icon: Zap, skill: 'Electrician', bg: '#FEF9EE', color: '#C89B3C' },
@@ -26,13 +27,6 @@ const QUICK_PAY_ITEMS = [
   { label: 'Cable TV', tab: 'cable', Icon: Tv, bg: '#FFF1F2', color: '#BE123C' },
 ]
 
-const ACTIVE_STATUSES = [
-  JOB_STATUS.PAID,
-  JOB_STATUS.IN_PROGRESS,
-  JOB_STATUS.JOB_DONE_REQUESTED,
-  JOB_STATUS.LOCKED,
-  JOB_STATUS.QUOTED,
-]
 
 const SectionHead = ({ title, actionLabel, onAction, tag }) => (
   <div className="flex items-center justify-between mb-3">
@@ -67,15 +61,37 @@ const CompactEmpty = ({ Icon, title, message }) => (
 // Homeowner home. Order is greeting then search then services.
 // Bookings, quick pay, wallet strip then chats sit below.
 const Home = () => {
-  const { userProfile } = useAuth()
+  const { currentUser, userProfile } = useAuth()
   const { goView, VIEWS } = useApp()
   const { balance } = useWallet()
   const { unreadCount } = useNotifications()
 
-  // Jobs come in a later step. Booking and chat show compact empty states.
-  const jobs = []
-  const activeJobs = jobs.filter((j) => ACTIVE_STATUSES.includes(j.status))
-  const recentChats = jobs.filter((j) => j.artisanId).slice(0, 3)
+  const [jobs, setJobs] = useState([])
+  const [chatRows, setChatRows] = useState([])
+
+  const load = useCallback(async () => {
+    if (!currentUser?.id) return
+    try {
+      const [jobRows, chats] = await Promise.all([
+        fetchMyJobs(currentUser.id, 'homeowner'),
+        fetchChatList(currentUser.id),
+      ])
+      setJobs(jobRows)
+      setChatRows(chats)
+    } catch (err) {
+      console.error('[Home] jobs load failed', err)
+    }
+  }, [currentUser?.id])
+
+  useEffect(() => { load() }, [load])
+
+  useEffect(() => {
+    if (!currentUser?.id) return undefined
+    return subscribeToMyJobs(currentUser.id, load)
+  }, [currentUser?.id, load])
+
+  const activeJobs = jobs.filter((j) => ACTIVE_JOB_STATUSES.includes(j.status))
+  const recentChats = chatRows.slice(0, 3)
 
   const firstName = getFirstName(userProfile?.fullName)
 
@@ -161,7 +177,7 @@ const Home = () => {
             <CompactEmpty
               Icon={ClipboardList}
               title="No active bookings"
-              message="Booking comes in the next step. You can browse artisans now."
+              message="Pick an artisan near you and send a booking request."
             />
           ) : (
             <div className="flex flex-col gap-3">
@@ -175,7 +191,7 @@ const Home = () => {
                     <p className="text-sm font-bold text-ink truncate flex-1">{job.skill || 'Service Request'}</p>
                     <JobStatusBadge status={job.status} />
                   </div>
-                  <p className="text-xs text-ink-3 truncate">{job.description || 'No description'}</p>
+                  <p className="text-xs text-ink-3 truncate">{job.artisanName} · {job.description || 'No description'}</p>
                   {job.createdAt && <p className="text-xs text-ink-4 mt-1">{formatRelativeTime(job.createdAt)}</p>}
                 </button>
               ))}
@@ -213,24 +229,28 @@ const Home = () => {
             <CompactEmpty
               Icon={MessageSquare}
               title="No chats yet"
-              message="Chat comes in the next step. Talks with artisans will show here."
+              message="Talks with artisans will show here after you book."
             />
           ) : (
             <div className="flex flex-col gap-2">
-              {recentChats.map((job) => (
+              {recentChats.map(({ job, lastMessage }) => (
                 <button
                   key={job.id}
                   onClick={() => goView(VIEWS.CHAT_ACTIVE, { jobId: job.id })}
                   className="card flex items-center gap-3 p-3 text-left w-full active:bg-surface transition-colors"
                 >
-                  <Avatar src={job.artisanPhotoURL || job.artisanAvatarUrl} name={job.artisanName || 'Artisan'} size="md" />
+                  <Avatar src={job.artisanPhotoURL} name={job.artisanName || 'Artisan'} size="md" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-bold text-ink truncate">{job.artisanName || 'Artisan'}</p>
-                    <p className="text-xs text-ink-3 truncate">{job.skill || 'Service Request'}</p>
+                    <p className="text-xs text-ink-3 truncate">
+                      {lastMessage ? lastMessage.body : `${job.skill || 'Service Request'} · No messages yet`}
+                    </p>
                   </div>
                   <div className="flex flex-col items-end gap-1 flex-shrink-0">
                     <JobStatusBadge status={job.status} />
-                    {job.createdAt && <span className="text-2xs text-ink-4">{formatRelativeTime(job.createdAt)}</span>}
+                    <span className="text-2xs text-ink-4">
+                      {formatRelativeTime(lastMessage?.createdAt || job.createdAt)}
+                    </span>
                   </div>
                 </button>
               ))}

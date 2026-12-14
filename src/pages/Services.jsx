@@ -8,8 +8,10 @@ import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { useProviders } from '../hooks/useProviders'
 import { useGeolocation } from '../hooks/useGeolocation'
-import { COMING_NEXT_MESSAGE } from '../lib/comingNext'
 import { SERVICE_CATALOG, SERVICE_CATEGORIES_GROUPED } from '../utils/serviceCatalog'
+import { NIGERIAN_STATES } from '../utils/constants'
+import { filterProvidersByState, sortProvidersByLocation } from '../utils/location'
+import BookingModal from '../components/features/BookingModal'
 import toast from 'react-hot-toast'
 import { SearchX, MapPin, X } from 'lucide-react'
 
@@ -23,10 +25,24 @@ const Services = () => {
   const { currentUser, userProfile }  = useAuth()
   const { coords, status: geoStatus, request: requestLocation } = useGeolocation()
   const {
-    providers, loading, loadError,
+    providers, allProviders, loading, loadError,
     searchTerm, setSearchTerm,
     skillFilter, setSkillFilter,
   } = useProviders(viewParams?.skill || null, coords)
+  const [bookingProvider, setBookingProvider] = useState(null)
+  // Location scope. Signed in users default to their profile state.
+  // Guests default to All Nigeria until they pick a state.
+  const [scope, setScope] = useState('all')
+  const [selectedState, setSelectedState] = useState('')
+  const [locationTouched, setLocationTouched] = useState(false)
+
+  useEffect(() => {
+    if (locationTouched) return
+    if (userProfile?.state) {
+      setSelectedState(userProfile.state)
+      setScope('near')
+    }
+  }, [userProfile?.state, locationTouched])
 
   // Category comes from a category tile. It narrows results to the skills
   // inside that group of the service catalog.
@@ -57,12 +73,28 @@ const Services = () => {
     return new Set((SERVICE_CATEGORIES_GROUPED[categoryFilter] || []).map((s) => s.value))
   }, [categoryFilter])
 
-  const visibleProviders = useMemo(() => {
+  const categoryProviders = useMemo(() => {
     if (!categorySkills) return providers
     return providers.filter((p) =>
       categorySkills.has(p.skill) || (p.skills || []).some((s) => categorySkills.has(s))
     )
   }, [providers, categorySkills])
+
+  // Near me means same state only. Far artisans never mix in silently.
+  const visibleProviders = useMemo(() => {
+    const scoped = scope === 'near' && selectedState
+      ? filterProvidersByState(categoryProviders, selectedState)
+      : categoryProviders
+    return sortProvidersByLocation(scoped, {
+      state: selectedState || userProfile?.state || null,
+      areaText: searchTerm,
+    })
+  }, [categoryProviders, scope, selectedState, searchTerm, userProfile?.state])
+
+  const stateArtisanCount = useMemo(
+    () => (selectedState ? filterProvidersByState(allProviders, selectedState).length : 0),
+    [allProviders, selectedState],
+  )
 
   const hasFilter = Boolean(skillFilter || categoryFilter || searchTerm.trim())
 
@@ -90,16 +122,19 @@ const Services = () => {
     setCategoryFilter(null)
   }
 
-  // Booking plus chat come in a later step. No fake job is created here.
-  const handleBook = () => {
+  const handleBook = (provider) => {
     if (!currentUser || !userProfile) {
       goView(VIEWS.AUTH, {
         tab: 'signin',
-        reason: 'Sign in to book an artisan. Booking opens in a later step.',
+        reason: 'Sign in to book an artisan.',
       })
       return
     }
-    toast.error(COMING_NEXT_MESSAGE)
+    if (provider.id === currentUser.id) {
+      toast.error('You cannot book yourself. Pick another artisan.')
+      return
+    }
+    setBookingProvider(provider)
   }
 
   const handleViewProfile = (provider) => {
@@ -108,7 +143,9 @@ const Services = () => {
 
   const selectedService = SERVICE_CATALOG.find((s) => s.value === skillFilter)
 
-  const emptyTitle = searchTerm.trim()
+  const emptyTitle = scope === 'near' && selectedState && stateArtisanCount === 0
+    ? `No approved artisans in ${selectedState} yet`
+    : searchTerm.trim()
     ? `No artisans match "${searchTerm.trim()}" yet`
     : selectedService
       ? `No approved ${selectedService.label} artisans yet`
@@ -166,6 +203,59 @@ const Services = () => {
           />
           <p className="text-xs text-ink-4 mt-2">
             Try plumber, AC repair or house cleaning.
+          </p>
+        </div>
+
+        {/* Location scope. Near me is same state only. */}
+        <div className="px-content flex flex-col gap-2">
+          <div className="flex bg-white border border-border rounded-full p-1" role="tablist" aria-label="Artisan location">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={scope === 'near'}
+              disabled={!selectedState}
+              onClick={() => { setLocationTouched(true); setScope('near') }}
+              className={`flex-1 min-h-[44px] rounded-full text-sm font-bold transition-all disabled:opacity-40 ${
+                scope === 'near' ? 'bg-navy text-white' : 'text-ink-3'
+              }`}
+            >
+              Near me{selectedState ? ` (${selectedState})` : ''}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={scope === 'all'}
+              onClick={() => { setLocationTouched(true); setScope('all') }}
+              className={`flex-1 min-h-[44px] rounded-full text-sm font-bold transition-all ${
+                scope === 'all' ? 'bg-navy text-white' : 'text-ink-3'
+              }`}
+            >
+              All Nigeria
+            </button>
+          </div>
+          <label className="flex items-center gap-2 text-sm text-ink-2">
+            <MapPin size={16} className="text-brand flex-shrink-0" />
+            <span className="font-semibold flex-shrink-0">Your state</span>
+            <select
+              className="input-field flex-1 min-h-[44px] py-2"
+              value={selectedState}
+              onChange={(e) => {
+                setLocationTouched(true)
+                setSelectedState(e.target.value)
+                if (e.target.value) setScope('near')
+              }}
+              aria-label="Your state"
+            >
+              <option value="">Select state</option>
+              {NIGERIAN_STATES.map((item) => (
+                <option key={item} value={item}>{item}</option>
+              ))}
+            </select>
+          </label>
+          <p className="text-xs text-ink-4 leading-relaxed">
+            {scope === 'near' && selectedState
+              ? `Showing approved artisans in ${selectedState} only.`
+              : 'Showing approved artisans across Nigeria. Pick your state to see nearby artisans first.'}
           </p>
         </div>
 
@@ -283,9 +373,19 @@ const Services = () => {
                 </span>
                 <p className="text-base font-bold text-ink mb-1">{emptyTitle}</p>
                 <p className="text-sm text-ink-3 leading-relaxed">
-                  Fix9ja is still early. Approved artisans will show here as they join.
-                  Browse a category below or create a free account so you are ready when booking opens.
+                  {scope === 'near' && selectedState
+                    ? `No approved artisans in ${selectedState} yet. You can look across All Nigeria or browse a category below.`
+                    : 'Fix9ja is still early. Approved artisans will show here as they join. Browse a category below or create a free account.'}
                 </p>
+                {scope === 'near' && selectedState && (
+                  <button
+                    type="button"
+                    onClick={() => { setLocationTouched(true); setScope('all') }}
+                    className="mt-4 btn-primary px-6 min-h-[44px]"
+                  >
+                    See All Nigeria
+                  </button>
+                )}
                 {hasFilter && (
                   <button
                     type="button"
@@ -322,6 +422,7 @@ const Services = () => {
                 {visibleProviders.length} approved {visibleProviders.length === 1 ? 'artisan' : 'artisans'} found
                 {selectedService ? ` for ${selectedService.label}` : ''}
                 {categoryFilter ? ` in ${categoryFilter}` : ''}
+                {scope === 'near' && selectedState ? ` in ${selectedState}` : ' across Nigeria'}
               </p>
               {visibleProviders.map((provider) => (
                 <ProviderCard
@@ -336,6 +437,12 @@ const Services = () => {
         </div>
 
       </div>
+
+      <BookingModal
+        open={Boolean(bookingProvider)}
+        onClose={() => setBookingProvider(null)}
+        provider={bookingProvider}
+      />
     </AppShell>
   )
 }

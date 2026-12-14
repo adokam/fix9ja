@@ -6,9 +6,9 @@ import Badge from '../components/ui/Badge'
 import { JobStatusBadge } from '../components/ui/Badge'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
-import { COMING_NEXT_MESSAGE } from '../lib/comingNext'
 import { formatDate, formatNaira } from '../utils/format'
 import toast from 'react-hot-toast'
+import BookingModal from '../components/features/BookingModal'
 import { fetchApprovedProviderById } from '../supabase/profiles'
 
 // =============================================
@@ -95,6 +95,7 @@ const ArtisanProfile = () => {
 
   const [loadedProvider, setLoadedProvider] = useState(null)
   const [loadingProvider, setLoadingProvider] = useState(false)
+  const [bookingOpen, setBookingOpen] = useState(false)
   const provider = viewParams?.provider || loadedProvider
   const jobs = []
 
@@ -130,15 +131,19 @@ const ArtisanProfile = () => {
   const reviewCount = provider.reviewCount  || 0
   const jobsDone    = provider.jobsCompleted|| 0
 
-  const handleBook = async () => {
+  const handleBook = () => {
     if (!currentUser || !userProfile) {
       goView(VIEWS.AUTH, {
         tab: 'signin',
-        reason: 'Sign in to book an artisan. Booking opens in a later step.',
+        reason: 'Sign in to book an artisan.',
       })
       return
     }
-    toast.error(COMING_NEXT_MESSAGE)
+    if (provider.id === currentUser.id) {
+      toast.error('You cannot book yourself. Pick another artisan.')
+      return
+    }
+    setBookingOpen(true)
   }
 
   const extraSkills = (provider.skills || []).filter((skill) => skill && skill !== provider.skill)
@@ -228,7 +233,7 @@ const ArtisanProfile = () => {
                   <IconLock />
                   Shared after a confirmed booking
                 </p>
-                <p className="text-xs text-ink-4 mt-0.5">Booking opens in a later step.</p>
+                <p className="text-xs text-ink-4 mt-0.5">Keep all talk inside Fix9ja chat.</p>
               </div>
             </div>
             <div className="flex items-center gap-2.5">
@@ -257,7 +262,7 @@ const ArtisanProfile = () => {
         <div className="card p-4">
           <p className="text-sm font-bold text-ink mb-3">Recent Jobs</p>
           {jobs.length === 0 ? (
-            <p className="text-sm text-ink-3 text-center py-4">Job history comes in a later step.</p>
+            <p className="text-sm text-ink-3 text-center py-4">No completed jobs on Fix9ja yet.</p>
           ) : (
             <div className="flex flex-col gap-3">
               {jobs.map((job) => (
@@ -292,12 +297,17 @@ const ArtisanProfile = () => {
           Book {provider.fullName?.split(' ')[0]}
         </button>
         <p className="text-xs text-ink-3 text-center mt-2">
-          {currentUser && userProfile
-            ? 'Booking opens in a later step. No job is created yet.'
-            : 'Sign in is needed to book. Booking opens in a later step.'}
+          {currentUser && userProfile && provider.id === currentUser.id
+            ? 'This is your artisan profile. Homeowners book you from here.'
+            : 'Send a booking request. The artisan quotes after seeing your job.'}
         </p>
       </div>
 
+      <BookingModal
+        open={bookingOpen}
+        onClose={() => setBookingOpen(false)}
+        provider={provider}
+      />
     </AppShell>
   )
 }

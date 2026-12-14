@@ -78,15 +78,16 @@ export const JobStatusBadge = ({ status }) => {
   const label = JOB_STATUS_LABELS[status] || status
 
   const variantMap = {
-    open:               'info',
-    quoted:             'warning',
-    locked:             'warning',
-    paid:               'gold',
-    in_progress:        'navy',
-    job_done_requested: 'warning',
-    completed:          'success',
-    disputed:           'danger',
-    resolved:           'neutral',
+    pending_quote:              'info',
+    quoted:                     'warning',
+    accepted_awaiting_payment:  'gold',
+    rejected_by_artisan:        'danger',
+    cancelled:                  'neutral',
+    in_progress:                'navy',
+    done_requested:             'warning',
+    completed:                  'success',
+    disputed:                   'danger',
+    resolved:                   'neutral',
   }
 
   return (

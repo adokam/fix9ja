@@ -1,5 +1,6 @@
 import { requireSupabase } from './client'
 import { mapProfile, mapProvider } from './profiles'
+import { mapJob } from './jobs'
 
 // Admin reads and writes. Row level security in the database is the real
 // guard. Only an admin account can read every profile or change a status.
@@ -8,9 +9,10 @@ import { mapProfile, mapProvider } from './profiles'
 
 export const fetchAdminData = async () => {
   const client = requireSupabase()
-  const [profilesResult, providersResult] = await Promise.all([
+  const [profilesResult, providersResult, jobsResult] = await Promise.all([
     client.from('profiles').select('*').order('created_at', { ascending: false }),
     client.from('providers').select('*').order('created_at', { ascending: false }),
+    client.from('jobs').select('*').order('created_at', { ascending: false }),
   ])
   if (profilesResult.error) throw profilesResult.error
   if (providersResult.error) throw providersResult.error
@@ -34,7 +36,21 @@ export const fetchAdminData = async () => {
     }
   })
 
-  return { profiles, artisans }
+  // Jobs stay read only in the admin panel for this step.
+  // A missing jobs table before the booking migration must not
+  // break the rest of the panel.
+  const jobs = jobsResult.error
+    ? []
+    : (jobsResult.data || []).map((row) => {
+        const job = mapJob(row)
+        return {
+          ...job,
+          homeownerName: profileById.get(job.homeownerId)?.fullName || 'Homeowner',
+          artisanName: profileById.get(job.artisanId)?.fullName || 'Artisan',
+        }
+      })
+
+  return { profiles, artisans, jobs, jobsError: jobsResult.error?.message || '' }
 }
 
 // Sets an artisan status to approved or rejected.

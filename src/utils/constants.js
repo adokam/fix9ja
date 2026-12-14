@@ -17,14 +17,24 @@ export const CABLE_PROVIDERS  = [{label:'DSTV',value:'dstv'},{label:'GOtv',value
 export const BETTING_PLATFORMS= [{label:'Bet9ja',value:'bet9ja'},{label:'Sportybet',value:'sportybet'},{label:'1xBet',value:'1xbet'},{label:'Betway',value:'betway'},{label:'BangBet',value:'bangbet'}]
 
 export const JOB_STATUS = {
-  OPEN:'open', QUOTED:'quoted', LOCKED:'locked', PAID:'paid', IN_PROGRESS:'in_progress',
-  JOB_DONE_REQUESTED:'job_done_requested', COMPLETED:'completed', DISPUTED:'disputed', RESOLVED:'resolved'
+  PENDING_QUOTE:'pending_quote', QUOTED:'quoted',
+  ACCEPTED_AWAITING_PAYMENT:'accepted_awaiting_payment',
+  REJECTED_BY_ARTISAN:'rejected_by_artisan', CANCELLED:'cancelled',
+  IN_PROGRESS:'in_progress', DONE_REQUESTED:'done_requested',
+  COMPLETED:'completed', DISPUTED:'disputed', RESOLVED:'resolved'
 }
 export const JOB_STATUS_LABELS = {
-  open:'Awaiting Quote', quoted:'Quote Sent', locked:'Awaiting Payment', paid:'Payment Received',
-  in_progress:'In Progress', job_done_requested:'Awaiting Confirmation', completed:'Completed',
-  disputed:'Disputed', resolved:'Resolved'
+  pending_quote:'Awaiting Quote', quoted:'Quote Sent',
+  accepted_awaiting_payment:'Awaiting Escrow Payment',
+  rejected_by_artisan:'Rejected by Artisan', cancelled:'Cancelled',
+  in_progress:'In Progress', done_requested:'Awaiting Confirmation',
+  completed:'Completed', disputed:'Disputed', resolved:'Resolved'
 }
+export const ACTIVE_JOB_STATUSES = [
+  JOB_STATUS.PENDING_QUOTE, JOB_STATUS.QUOTED,
+  JOB_STATUS.ACCEPTED_AWAITING_PAYMENT, JOB_STATUS.IN_PROGRESS,
+  JOB_STATUS.DONE_REQUESTED, JOB_STATUS.DISPUTED,
+]
 export const TRANSACTION_CATEGORIES = {
   WALLET_FUND:'wallet_fund', JOB_PAYMENT:'job_payment', JOB_EARNINGS:'job_earnings',
   COMMISSION:'commission', AIRTIME:'airtime', DATA:'data', ELECTRICITY:'electricity',
