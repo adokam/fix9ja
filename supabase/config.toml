@@ -1,0 +1,16 @@
+# Fix9ja Supabase project settings.
+# Most functions keep JWT checking on. Only the three below turn it off.
+# The webhook is checked by its Safe Haven signature instead.
+# Auto release is checked by the cron secret header instead.
+# Health only reports whether the provider is set up. It shows no secret.
+
+project_id = "ddcwrobrlcdgknfybpah"
+
+[functions.safe-haven-webhook]
+verify_jwt = false
+
+[functions.auto-release]
+verify_jwt = false
+
+[functions.health]
+verify_jwt = false
