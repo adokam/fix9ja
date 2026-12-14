@@ -6,6 +6,7 @@ import PageHeader from '../components/layout/PageHeader'
 import Avatar from '../components/ui/Avatar'
 import Spinner from '../components/ui/Spinner'
 import JobCard from '../components/features/JobCard'
+import JobActions from '../components/features/JobActions'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { useNotifications } from '../hooks/useNotifications'
@@ -64,6 +65,13 @@ const ChatActive = () => {
   }, [jobId])
 
   useEffect(() => { load() }, [load])
+
+  // JobActions calls this after a state change so the card stays fresh.
+  const reloadJob = useCallback(async () => {
+    if (!jobId) return
+    const row = await fetchJobById(jobId)
+    if (row) setJob(row)
+  }, [jobId])
 
   useEffect(() => {
     if (!jobId) return undefined
@@ -189,6 +197,8 @@ const ChatActive = () => {
             {isHomeowner ? 'Open My Bookings' : 'Open My Jobs'}
           </button>
         </JobCard>
+
+        <JobActions job={job} currentUserId={currentUser?.id} onJobChange={reloadJob} />
 
         <p className="text-xs text-ink-3 leading-relaxed bg-surface border border-border rounded-md p-3 flex gap-2">
           <ShieldAlert size={16} className="flex-shrink-0 text-brand mt-0.5" />

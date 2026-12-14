@@ -16,7 +16,7 @@ const WalletCard = ({
   onPress,
   showWithdraw = false,
   compact = false,
-  comingLater = true,
+  comingLater = false,
 }) => {
   const [hidden, setHidden] = useState(false)
   const shownBalance = hidden ? '₦ ****' : formatNaira(balance)

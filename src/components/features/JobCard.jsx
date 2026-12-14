@@ -83,8 +83,23 @@ const JobCard = ({ job, viewAs = 'homeowner', children, showPhotos = true }) => 
 
       {job.status === JOB_STATUS.ACCEPTED_AWAITING_PAYMENT && (
         <p className="text-xs font-semibold text-ink-2 bg-surface border border-border rounded-md p-3 leading-relaxed">
-          Quote accepted. Payment into escrow opens in the next step.
-          Work starts after payment is confirmed inside Fix9ja.
+          {viewAs === 'artisan'
+            ? 'Quote accepted. Waiting for the homeowner to pay into escrow. Do not start work yet.'
+            : 'Quote accepted. Open the chat to pay into escrow. Work starts after payment is locked inside Fix9ja.'}
+        </p>
+      )}
+
+      {job.status === JOB_STATUS.DONE_REQUESTED && (
+        <p className="text-xs font-semibold text-ink-2 bg-surface border border-border rounded-md p-3 leading-relaxed">
+          {viewAs === 'artisan'
+            ? 'You marked this work done. Waiting for the homeowner to confirm.'
+            : 'The artisan says the work is done. Open the chat to confirm or open a dispute within 48 hours.'}
+        </p>
+      )}
+
+      {job.status === JOB_STATUS.DISPUTED && (
+        <p className="text-xs font-semibold text-ink-2 bg-surface border border-border rounded-md p-3 leading-relaxed">
+          This job is under review. Open the chat to see the dispute details.
         </p>
       )}
 

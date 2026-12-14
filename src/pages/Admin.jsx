@@ -11,7 +11,8 @@ import Modal from '../components/ui/Modal'
 import Spinner from '../components/ui/Spinner'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
-import { fetchAdminData, setProviderStatus, setUserSuspended } from '../supabase/admin'
+import { fetchAdminData, setProviderStatus, setUserSuspended, resolveDispute, runAutoRelease } from '../supabase/admin'
+import { fetchJobPhotoUrls } from '../supabase/jobs'
 import { formatDate, formatPhone, formatNaira } from '../utils/format'
 import { JobStatusBadge } from '../components/ui/Badge'
 
@@ -52,6 +53,148 @@ const DetailRow = ({ icon: Icon, children }) => (
   </p>
 )
 
+
+const REASON_LABELS = {
+  work_not_done: 'Work not done',
+  work_done_badly: 'Work done badly',
+  work_not_finished: 'Work not finished',
+  property_damaged: 'Property damaged',
+  different_work: 'Different work from agreement',
+  other: 'Other',
+}
+
+const DisputeCard = ({ dispute, job, escrow, onResolved }) => {
+  const [resolution, setResolution] = useState('full_release')
+  const [refund, setRefund] = useState('')
+  const [note, setNote] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [photoUrls, setPhotoUrls] = useState([])
+  const [replyUrls, setReplyUrls] = useState([])
+  const open = dispute.status !== 'resolved' && dispute.status !== 'fix_accepted'
+
+  useEffect(() => {
+    let alive = true
+    fetchJobPhotoUrls(dispute.photoPaths).then((urls) => { if (alive) setPhotoUrls(urls) }).catch(() => {})
+    fetchJobPhotoUrls(dispute.artisanPhotoPaths).then((urls) => { if (alive) setReplyUrls(urls) }).catch(() => {})
+    return () => { alive = false }
+  }, [dispute.id])
+
+  const submit = async () => {
+    if (saving) return
+    if (!note.trim()) { toast.error('Write a short decision note first.'); return }
+    let refundAmount = null
+    if (resolution === 'part_split') {
+      refundAmount = Number(refund)
+      if (!refundAmount || refundAmount <= 0 || (escrow && refundAmount >= escrow.amount)) {
+        toast.error('Refund part must be above zero and below the escrow amount.')
+        return
+      }
+    }
+    setSaving(true)
+    try {
+      await resolveDispute(dispute.id, resolution, refundAmount, note.trim())
+      toast.success('Dispute decision saved')
+      await onResolved()
+    } catch (err) {
+      console.error('[Admin] resolve dispute failed', err)
+      toast.error(err?.message || 'Decision did not save. Please try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const photos = (urls, label) => urls.length > 0 && (
+    <div>
+      <p className="text-xs font-bold text-ink-3 mb-1.5">{label}</p>
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {urls.map((url) => (
+          <a key={url} href={url} target="_blank" rel="noreferrer" className="flex-shrink-0">
+            <img src={url} alt={label} className="w-20 h-20 object-cover rounded-xl border border-border" />
+          </a>
+        ))}
+      </div>
+    </div>
+  )
+
+  return (
+    <article className="card p-4 flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="text-sm font-bold text-ink">{job ? `${job.skill} job` : 'Job'}</p>
+          <p className="text-xs text-ink-3 mt-0.5">
+            {job ? `${job.homeownerName} booked ${job.artisanName}` : ''}
+          </p>
+        </div>
+        <span className={`text-xs font-bold px-2.5 py-1 rounded-full border flex-shrink-0 ${open ? 'bg-red-50 text-danger border-red-200' : 'bg-green-lt text-brand border-green-200'}`}>
+          {dispute.status.replace(/_/g, ' ')}
+        </span>
+      </div>
+      {escrow && (
+        <p className="text-sm text-ink-2">
+          Escrow <span className="font-bold text-ink">{formatNaira(escrow.amount)}</span>
+          {' '}· status {escrow.status.replace(/_/g, ' ')}
+        </p>
+      )}
+      <div className="bg-surface border border-border rounded-xl p-3">
+        <p className="text-xs font-bold text-ink-3">Homeowner side · {REASON_LABELS[dispute.reason] || dispute.reason}</p>
+        <p className="text-sm text-ink-2 mt-1 leading-relaxed">{dispute.description}</p>
+      </div>
+      {photos(photoUrls, 'Homeowner photos')}
+      {dispute.artisanResponse ? (
+        <div className="bg-surface border border-border rounded-xl p-3">
+          <p className="text-xs font-bold text-ink-3">Artisan side</p>
+          <p className="text-sm text-ink-2 mt-1 leading-relaxed">{dispute.artisanResponse}</p>
+          {dispute.status === 'fix_offered' && (
+            <p className="text-xs font-bold text-brand mt-1.5">Artisan offered a free fix.</p>
+          )}
+        </div>
+      ) : open && (
+        <p className="text-xs font-semibold text-ink-3">
+          Waiting for artisan response. Deadline {dispute.responseDeadline ? formatDate(dispute.responseDeadline) : 'not stated'}.
+        </p>
+      )}
+      {photos(replyUrls, 'Artisan photos')}
+      {job && (
+        <p className="text-xs text-ink-3 leading-relaxed">
+          Job detail: {job.description}
+        </p>
+      )}
+      {!open && dispute.resolutionNote && (
+        <p className="text-sm text-ink-2">
+          Decision: <span className="font-bold">{(dispute.resolution || '').replace(/_/g, ' ')}</span>. {dispute.resolutionNote}
+        </p>
+      )}
+      {open && (
+        <div className="flex flex-col gap-2.5 border-t border-border pt-3">
+          <label className="text-xs font-bold text-ink-3" htmlFor={`res-${dispute.id}`}>Decision</label>
+          <select id={`res-${dispute.id}`} value={resolution} onChange={(e) => setResolution(e.target.value)} className="input-field">
+            <option value="full_release">Full release to artisan</option>
+            <option value="full_refund">Full refund to homeowner</option>
+            <option value="part_split">Part refund, part release</option>
+            <option value="fix_first">Artisan must fix first</option>
+          </select>
+          {resolution === 'part_split' && (
+            <input
+              type="number" inputMode="numeric" min="1" value={refund}
+              onChange={(e) => setRefund(e.target.value)}
+              placeholder="Refund amount for homeowner"
+              className="input-field" aria-label="Refund amount for homeowner"
+            />
+          )}
+          <textarea
+            value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500}
+            placeholder="Decision note both sides will see"
+            className="input-field resize-none" aria-label="Decision note"
+          />
+          <button type="button" onClick={submit} disabled={saving} className="btn-primary w-full py-3">
+            {saving ? <Spinner size="sm" color="white" /> : 'Save Decision'}
+          </button>
+        </div>
+      )}
+    </article>
+  )
+}
+
 const Admin = () => {
   const { currentUser, userProfile, isAdmin, authLoading, profileLoading, profileError, refreshProfile } = useAuth()
   const { goView, VIEWS } = useApp()
@@ -59,6 +202,10 @@ const Admin = () => {
   const [profiles, setProfiles] = useState([])
   const [artisans, setArtisans] = useState([])
   const [jobs, setJobs] = useState([])
+  const [disputes, setDisputes] = useState([])
+  const [escrows, setEscrows] = useState([])
+  const [disputesError, setDisputesError] = useState('')
+  const [autoRunning, setAutoRunning] = useState(false)
   const [jobsError, setJobsError] = useState('')
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
@@ -76,6 +223,9 @@ const Admin = () => {
       setProfiles(data.profiles)
       setArtisans(data.artisans)
       setJobs(data.jobs || [])
+      setDisputes(data.disputes || [])
+      setEscrows(data.escrows || [])
+      setDisputesError(data.disputesError || '')
       setJobsError(data.jobsError || '')
     } catch (err) {
       console.error('[Admin] load failed', err)
@@ -115,7 +265,26 @@ const Admin = () => {
     suspended: profiles.filter((p) => p.suspended).length,
     jobs: jobs.length,
     awaitingQuote: jobs.filter((j) => j.status === 'pending_quote').length,
-  }), [profiles, artisans, pendingArtisans, jobs])
+    openDisputes: disputes.filter((d) => !['resolved', 'fix_accepted'].includes(d.status)).length,
+    escrowLocked: escrows
+      .filter((e) => ['paid_locked', 'disputed'].includes(e.status))
+      .reduce((sum, e) => sum + e.amount, 0),
+  }), [profiles, artisans, pendingArtisans, jobs, disputes, escrows])
+
+  const handleAutoRelease = async () => {
+    if (autoRunning) return
+    setAutoRunning(true)
+    try {
+      const released = await runAutoRelease()
+      toast.success(released > 0 ? `${released} job payment released` : 'No expired job to release')
+      await load()
+    } catch (err) {
+      console.error('[Admin] auto release failed', err)
+      toast.error(err?.message || 'Auto release did not run. Please try again.')
+    } finally {
+      setAutoRunning(false)
+    }
+  }
 
   const runConfirm = async () => {
     if (!confirm || saving) return
@@ -343,6 +512,7 @@ const Admin = () => {
     { id: 'artisans', label: 'Artisans', badge: artisans.length },
     { id: 'users', label: 'Users', badge: counts.users },
     { id: 'jobs', label: 'Jobs', badge: counts.jobs },
+    { id: 'disputes', label: 'Disputes', badge: counts.openDisputes },
   ]
 
   return (
@@ -386,13 +556,15 @@ const Admin = () => {
               <StatCard icon={UserX} label="Suspended users" value={counts.suspended} tone="bg-red-50 text-danger" />
               <StatCard icon={ClipboardList} label="Total jobs" value={counts.jobs} tone="bg-surface text-navy border border-border" />
               <StatCard icon={Clock} label="Jobs awaiting quote" value={counts.awaitingQuote} tone="bg-amber/10 text-amber" />
+              <StatCard icon={ShieldAlert} label="Open disputes" value={counts.openDisputes} tone="bg-red-50 text-danger" />
+              <StatCard icon={ClipboardList} label="Escrow locked" value={formatNaira(counts.escrowLocked)} tone="bg-surface text-navy border border-border" />
             </div>
           )}
         </section>
 
         {!loadError && (
           <>
-            <div className="flex bg-white border border-border rounded-full p-1" role="tablist" aria-label="Admin sections">
+            <div className="flex bg-white border border-border rounded-full p-1 overflow-x-auto scroll-smooth-x" role="tablist" aria-label="Admin sections">
               {tabs.map((item) => (
                 <button
                   key={item.id}
@@ -400,7 +572,7 @@ const Admin = () => {
                   role="tab"
                   aria-selected={tab === item.id}
                   onClick={() => setTab(item.id)}
-                  className={`flex-1 min-h-[44px] rounded-full text-sm font-bold transition-colors ${
+                  className={`flex-1 flex-shrink-0 px-3 min-h-[44px] rounded-full text-sm font-bold transition-colors ${
                     tab === item.id ? 'bg-navy text-white' : 'text-ink-3'
                   }`}
                 >
@@ -514,6 +686,44 @@ const Admin = () => {
                           )}
                         </div>
                       </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {tab === 'disputes' && (
+              <section aria-label="Disputes">
+                <h2 className="section-title">Disputes</h2>
+                <p className="text-sm text-ink-3 mb-3 leading-relaxed">
+                  Escrow stays locked while a dispute is open. Read both sides plus photos before you decide.
+                </p>
+                <button type="button" onClick={handleAutoRelease} disabled={autoRunning} className="btn-outline w-full py-3 mb-4">
+                  {autoRunning ? <Spinner size="sm" /> : 'Run Auto Release for Expired Jobs'}
+                </button>
+                {disputesError ? (
+                  <div className="card p-8 text-center">
+                    <h3 className="text-md font-bold text-ink">Disputes could not load</h3>
+                    <p className="text-sm text-ink-3 mt-1">The wallet database step may not be live yet.</p>
+                  </div>
+                ) : disputes.length === 0 ? (
+                  <div className="card p-8 text-center">
+                    <span className="inline-flex w-12 h-12 rounded-full bg-green-lt text-brand items-center justify-center">
+                      <BadgeCheck size={24} />
+                    </span>
+                    <h3 className="text-md font-bold text-ink mt-3">No disputes yet</h3>
+                    <p className="text-sm text-ink-3 mt-1">Disputes will show here when a homeowner opens one.</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {disputes.map((dispute) => (
+                      <DisputeCard
+                        key={dispute.id}
+                        dispute={dispute}
+                        job={jobs.find((j) => j.id === dispute.jobId) || null}
+                        escrow={escrows.find((e) => e.jobId === dispute.jobId) || null}
+                        onResolved={load}
+                      />
                     ))}
                   </div>
                 )}

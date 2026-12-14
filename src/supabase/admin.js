@@ -1,6 +1,7 @@
 import { requireSupabase } from './client'
 import { mapProfile, mapProvider } from './profiles'
 import { mapJob } from './jobs'
+import { mapDispute, mapEscrow } from './wallet'
 
 // Admin reads and writes. Row level security in the database is the real
 // guard. Only an admin account can read every profile or change a status.
@@ -9,10 +10,12 @@ import { mapJob } from './jobs'
 
 export const fetchAdminData = async () => {
   const client = requireSupabase()
-  const [profilesResult, providersResult, jobsResult] = await Promise.all([
+  const [profilesResult, providersResult, jobsResult, disputesResult, escrowsResult] = await Promise.all([
     client.from('profiles').select('*').order('created_at', { ascending: false }),
     client.from('providers').select('*').order('created_at', { ascending: false }),
     client.from('jobs').select('*').order('created_at', { ascending: false }),
+    client.from('disputes').select('*').order('created_at', { ascending: false }),
+    client.from('escrow_payments').select('*').order('created_at', { ascending: false }),
   ])
   if (profilesResult.error) throw profilesResult.error
   if (providersResult.error) throw providersResult.error
@@ -50,7 +53,13 @@ export const fetchAdminData = async () => {
         }
       })
 
-  return { profiles, artisans, jobs, jobsError: jobsResult.error?.message || '' }
+  const disputes = disputesResult.error ? [] : (disputesResult.data || []).map(mapDispute)
+  const escrows = escrowsResult.error ? [] : (escrowsResult.data || []).map(mapEscrow)
+  return {
+    profiles, artisans, jobs, disputes, escrows,
+    jobsError: jobsResult.error?.message || '',
+    disputesError: disputesResult.error?.message || '',
+  }
 }
 
 // Sets an artisan status to approved or rejected.
@@ -104,4 +113,25 @@ export const setUserSuspended = async (userId, suspended) => {
     throw new Error('The change did not save. Please try again.')
   }
   return mapProfile(data)
+}
+
+// Admin dispute decision. Database function checks admin role again
+// and moves escrow plus ledger in one transaction.
+export const resolveDispute = async (disputeId, resolution, refundAmount, note) => {
+  const client = requireSupabase()
+  const { error } = await client.rpc('resolve_dispute', {
+    p_dispute_id: disputeId,
+    p_resolution: resolution,
+    p_refund_amount: refundAmount ?? null,
+    p_note: note,
+  })
+  if (error) throw error
+  return true
+}
+
+export const runAutoRelease = async () => {
+  const client = requireSupabase()
+  const { data, error } = await client.rpc('auto_release_expired_jobs')
+  if (error) throw error
+  return Number(data || 0)
 }

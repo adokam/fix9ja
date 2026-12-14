@@ -17,7 +17,7 @@ import {
 } from '../supabase/jobs'
 
 // Quote form. Minimum quote is ₦500.
-// Commission maths shows what Fix9ja will take when payment opens.
+// The preview under the amount shows the 10 percent commission live.
 const QuoteModal = ({ job, onClose, onSaved }) => {
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
@@ -80,6 +80,23 @@ const QuoteModal = ({ job, onClose, onSaved }) => {
           />
         </div>
 
+        {amountNum > 0 && (
+          <div className="bg-surface border border-border rounded-md p-3 flex flex-col gap-1.5 text-sm">
+            <div className="flex justify-between">
+              <span className="text-ink-3">Your quote</span>
+              <span className="font-bold text-ink">{formatNaira(amountNum)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-ink-3">Fix9ja commission (10%)</span>
+              <span className="font-bold text-ink">{formatNaira(commission)}</span>
+            </div>
+            <div className="flex justify-between border-t border-border pt-1.5">
+              <span className="text-ink-3">You receive</span>
+              <span className="font-bold text-brand">{formatNaira(youReceive)}</span>
+            </div>
+          </div>
+        )}
+
         <div>
           <label className="block text-sm font-bold text-ink mb-1.5" htmlFor="quote-note">Short note (optional)</label>
           <textarea
@@ -91,23 +108,6 @@ const QuoteModal = ({ job, onClose, onSaved }) => {
             maxLength={500}
           />
         </div>
-
-        {amountNum >= 500 && (
-          <div className="bg-surface border border-border rounded-md p-3 flex flex-col gap-1.5 text-sm">
-            <div className="flex justify-between">
-              <span className="text-ink-3">Quote amount</span>
-              <span className="font-bold text-ink">{formatNaira(amountNum)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-3">Fix9ja fee when payment opens</span>
-              <span className="font-bold text-ink">{formatNaira(commission)}</span>
-            </div>
-            <div className="flex justify-between border-t border-border pt-1.5">
-              <span className="text-ink-3">You would receive</span>
-              <span className="font-bold text-brand">{formatNaira(youReceive)}</span>
-            </div>
-          </div>
-        )}
 
         {error && (
           <p className="text-sm font-semibold text-danger bg-red-50 border border-red-200 rounded-md p-3">{error}</p>

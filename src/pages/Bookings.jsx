@@ -17,7 +17,7 @@ import {
 } from '../supabase/jobs'
 
 // Homeowner bookings. Real jobs from Supabase.
-// Accepting a quote stops at awaiting escrow payment in this step.
+// After accepting a quote, the homeowner pays into escrow from chat.
 const Bookings = () => {
   const { currentUser } = useAuth()
   const { goView, VIEWS } = useApp()
@@ -76,7 +76,7 @@ const Bookings = () => {
 
   const handleAccept = async (job) => {
     const updated = await runAction(job, () => acceptQuote(job.id))
-    if (updated) toast.success('Quote accepted. Payment into escrow opens in the next step.')
+    if (updated) toast.success('Quote accepted. Open the chat to pay into escrow.')
   }
 
   const handleRejectQuote = async (job) => {
@@ -98,7 +98,7 @@ const Bookings = () => {
   const confirmCopy = confirmAction?.type === 'accept'
     ? {
         title: 'Accept this quote?',
-        body: `You agree to pay ${formatNaira(confirmAction.job.quoteAmount)} into escrow inside Fix9ja. Payment opens in the next step. Work starts after payment is confirmed.`,
+        body: `You agree to pay ${formatNaira(confirmAction.job.quoteAmount)} into escrow inside Fix9ja. Open the chat after accepting to pay. Work starts after payment is locked.`,
         button: 'Yes, Accept Quote',
         run: () => handleAccept(confirmAction.job),
       }
