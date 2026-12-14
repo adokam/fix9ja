@@ -19,12 +19,13 @@ const IconSearch = ({ filled }) => (
 const IconZap = ({ filled }) => <Icon filled={filled} d={<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>} />
 const IconChat = ({ filled }) => <Icon filled={filled} d={<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>} />
 const IconUser = ({ filled }) => <Icon filled={filled} d={<><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>} />
+const IconBell = ({ filled }) => <Icon filled={filled} d={<><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0" fill="none" stroke="currentColor" strokeWidth="1.8"/></>} />
 const IconBriefcase = ({ filled }) => <Icon filled={filled} d={<><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" fill="none" stroke="currentColor" strokeWidth="1.8"/></>} />
 
 const SideNav = () => {
   const { currentView, goView, currentMode, VIEWS, MODES, switchMode } = useApp()
   const { providerProfile, userProfile } = useAuth()
-  const { unreadCount } = useNotifications()
+  const { unreadChatCount, unreadCount } = useNotifications()
 
   const isHomeowner = currentMode === MODES.HOMEOWNER
 
@@ -32,17 +33,19 @@ const SideNav = () => {
     { label: 'Home',     view: VIEWS.HOME,     icon: IconHome },
     { label: 'Services', view: VIEWS.SERVICES, icon: IconSearch },
     { label: 'Bills',    view: VIEWS.BILLS,    icon: IconZap },
-    { label: 'Chats',    view: VIEWS.CHAT,     icon: IconChat, badge: unreadCount > 0 ? unreadCount : null },
+    { label: 'Chats',    view: VIEWS.CHAT,     icon: IconChat, badge: unreadChatCount > 0 ? unreadChatCount : null },
     { label: 'Wallet',   view: VIEWS.WALLET,   icon: IconZap },
     { label: 'Bookings', view: VIEWS.BOOKINGS, icon: IconBriefcase },
+    { label: 'Notifications', view: VIEWS.NOTIFICATIONS, icon: IconBell, badge: unreadCount > 0 ? unreadCount : null },
     { label: 'Account',  view: VIEWS.ACCOUNT,  icon: IconUser },
   ]
 
   const artisanTabs = [
     { label: 'Home',    view: VIEWS.ARTISAN_HOME, icon: IconHome },
     { label: 'Jobs',    view: VIEWS.ARTISAN_JOBS, icon: IconBriefcase },
-    { label: 'Chats',   view: VIEWS.CHAT,         icon: IconChat, badge: unreadCount > 0 ? unreadCount : null },
+    { label: 'Chats',   view: VIEWS.CHAT,         icon: IconChat, badge: unreadChatCount > 0 ? unreadChatCount : null },
     { label: 'Wallet',  view: VIEWS.WALLET,       icon: IconZap },
+    { label: 'Notifications', view: VIEWS.NOTIFICATIONS, icon: IconBell, badge: unreadCount > 0 ? unreadCount : null },
     { label: 'Account', view: VIEWS.ACCOUNT,      icon: IconUser },
   ]
 

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Bell, ChevronRight, Inbox, Wrench, Pencil, Repeat } from 'lucide-react'
+import { ChevronRight, Inbox, Wrench, Pencil, Repeat } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import WalletCard from '../components/features/WalletCard'
 import Avatar from '../components/ui/Avatar'
@@ -9,7 +9,7 @@ import Modal from '../components/ui/Modal'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { useWallet } from '../hooks/useWallet'
-import { useNotifications } from '../hooks/useNotifications'
+import NotificationBell from '../components/features/NotificationBell'
 import { getFirstName, formatNaira, formatRelativeTime } from '../utils/format'
 import { JOB_STATUS, ACTIVE_JOB_STATUSES } from '../utils/constants'
 import { fetchMyJobs, subscribeToMyJobs } from '../supabase/jobs'
@@ -49,7 +49,6 @@ const ArtisanHome = () => {
   const { currentUser, userProfile, providerProfile, isKycVerified } = useAuth()
   const { goView, VIEWS, switchMode, MODES } = useApp()
   const { balance, totalEarned } = useWallet()
-  const { unreadCount } = useNotifications()
   const [showSwitch, setShowSwitch] = useState(false)
 
   const [jobs, setJobs] = useState([])
@@ -107,16 +106,7 @@ const ArtisanHome = () => {
             </div>
           </div>
 
-          <button
-            onClick={() => goView(VIEWS.NOTIFICATIONS)}
-            className="relative w-10 h-10 flex items-center justify-center rounded-full text-white/80 hover:bg-white/10 transition-colors flex-shrink-0"
-            aria-label="Open notifications"
-          >
-            <Bell size={22} strokeWidth={1.8} />
-            {unreadCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full border-2" style={{ background: '#EF4444', borderColor: '#0A192F' }} />
-            )}
-          </button>
+          <NotificationBell dark />
         </div>
       </header>
 

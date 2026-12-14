@@ -8,6 +8,7 @@ import Spinner from '../components/ui/Spinner'
 import JobCard from '../components/features/JobCard'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
+import { useNotifications } from '../hooks/useNotifications'
 import { formatTime } from '../utils/format'
 import { containsPhoneNumber, PHONE_BLOCK_WARNING } from '../utils/phoneBlock'
 import {
@@ -21,6 +22,7 @@ import {
 const ChatActive = () => {
   const { currentUser } = useAuth()
   const { goView, VIEWS, viewParams } = useApp()
+  const { markChatAsRead } = useNotifications()
   const jobId = viewParams?.jobId
 
   const [job, setJob] = useState(null)
@@ -49,6 +51,9 @@ const ChatActive = () => {
         setJob(jobRow)
         setMessages(messageRows)
         setLoadError('')
+        markChatAsRead(jobId).catch((err) => {
+          console.error('[ChatActive] mark read failed', err)
+        })
       }
     } catch (err) {
       console.error('[ChatActive] load failed', err)
@@ -66,12 +71,17 @@ const ChatActive = () => {
       setMessages((prev) => (
         prev.some((row) => row.id === message.id) ? prev : [...prev, message]
       ))
+      if (message.senderId !== currentUser?.id) {
+        markChatAsRead(jobId).catch((err) => {
+          console.error('[ChatActive] mark read failed', err)
+        })
+      }
     })
     const offJob = subscribeToJob(jobId, (updated) => {
       setJob((prev) => (prev ? { ...prev, ...updated } : prev))
     })
     return () => { offMessages(); offJob() }
-  }, [jobId])
+  }, [jobId, currentUser?.id, markChatAsRead])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -163,6 +173,7 @@ const ChatActive = () => {
         title={otherName || 'Job Chat'}
         subtitle={`${job.skill} job chat`}
         onBack={() => goView(VIEWS.CHAT)}
+        hideBell
         right={(
           <Avatar name={otherName} src={otherPhoto} size="sm" />
         )}

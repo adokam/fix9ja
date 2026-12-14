@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react'
 import { Toaster } from 'react-hot-toast'
 import { AuthProvider } from './context/AuthContext'
 import { AppProvider, useApp } from './context/AppContext'
+import { NotificationsProvider } from './context/NotificationsContext'
 import { isSupabaseConfigured, supabaseConfigMessage } from './supabase/client'
 
 const Splash = lazy(() => import('./pages/Splash'))
@@ -102,6 +103,7 @@ const App = () => {
   return (
     <AuthProvider>
       <AppProvider>
+        <NotificationsProvider>
         <ViewRouter />
         <Toaster
           position="top-center"
@@ -114,6 +116,7 @@ const App = () => {
             error: { style: { background: '#FEF2F2', color: '#991b1b', border: '1px solid #fecaca' }, iconTheme: { primary: '#EF4444', secondary: '#FEF2F2' } },
           }}
         />
+        </NotificationsProvider>
       </AppProvider>
     </AuthProvider>
   )

@@ -91,6 +91,8 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       console.error('[AuthContext] profile load failed', err)
       if (currentUserRef.current?.id === userId) {
+        setUserProfile(null)
+        setProviderProfile(null)
         setProfileError('Your profile could not load. Please check your network then try again.')
       }
       return null
@@ -116,8 +118,14 @@ export const AuthProvider = ({ children }) => {
 
     const applySession = async (session) => {
       const user = normalizeUser(session?.user || null)
+      const previousUserId = currentUserRef.current?.id || null
       currentUserRef.current = user
       if (!alive) return
+      if (previousUserId !== (user?.id || null)) {
+        setUserProfile(null)
+        setProviderProfile(null)
+        setProfileError(null)
+      }
       setCurrentUser(user)
       if (user) {
         startTracking()
@@ -152,22 +160,29 @@ export const AuthProvider = ({ children }) => {
     }
   }, [loadProfile, startTracking, stopTracking])
 
-  const mergedProfile = userProfile
+  const profileMatchesUser = Boolean(
+    userProfile && currentUser && userProfile.id === currentUser.id
+  )
+  const providerMatchesUser = Boolean(
+    providerProfile && currentUser && providerProfile.id === currentUser.id
+  )
+  const ownProviderProfile = providerMatchesUser ? providerProfile : null
+  const mergedProfile = profileMatchesUser
     ? {
         ...userProfile,
-        skill: providerProfile?.skill || null,
-        bio: providerProfile?.bio || null,
-        rating: providerProfile?.rating || 0,
-        reviewCount: providerProfile?.reviewCount || 0,
-        jobsCompleted: providerProfile?.jobsCompleted || 0,
-        providerStatus: providerProfile?.status || null,
+        skill: ownProviderProfile?.skill || null,
+        bio: ownProviderProfile?.bio || null,
+        rating: ownProviderProfile?.rating || 0,
+        reviewCount: ownProviderProfile?.reviewCount || 0,
+        jobsCompleted: ownProviderProfile?.jobsCompleted || 0,
+        providerStatus: ownProviderProfile?.status || null,
       }
     : null
 
   const value = {
     currentUser,
     userProfile: mergedProfile,
-    providerProfile,
+    providerProfile: ownProviderProfile,
     walletData: null,
     authLoading,
     profileLoading,
@@ -176,10 +191,10 @@ export const AuthProvider = ({ children }) => {
     refreshProfile,
     signOut,
     isAuthenticated: !!currentUser,
-    isAdmin: userProfile?.role === 'admin',
-    isArtisan: userProfile?.activeMode === 'artisan',
-    isKycVerified: userProfile?.kycStatus === 'verified',
-    isSuspended: userProfile?.suspended === true,
+    isAdmin: profileMatchesUser && userProfile.role === 'admin',
+    isArtisan: profileMatchesUser && userProfile.activeMode === 'artisan',
+    isKycVerified: profileMatchesUser && userProfile.kycStatus === 'verified',
+    isSuspended: profileMatchesUser && userProfile.suspended === true,
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

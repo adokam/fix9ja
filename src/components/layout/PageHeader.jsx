@@ -1,5 +1,6 @@
 import React from 'react'
 import { useApp } from '../../context/AppContext'
+import NotificationBell from '../features/NotificationBell'
 
 const IconBack = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -30,8 +31,9 @@ const PageHeader = ({
   transparent = false,
   dark        = false,
   noBorder    = false,
+  hideBell    = false,
 }) => {
-  const { goView, goBack, VIEWS } = useApp()
+  const { goView, goBack, VIEWS, currentView } = useApp()
 
   const handleBack = () => {
     if (typeof onBack === 'function') {
@@ -82,12 +84,13 @@ const PageHeader = ({
           )}
         </div>
 
-        {/* Right slot */}
-        {right && (
-          <div className="flex items-center gap-1 flex-shrink-0">
-            {right}
-          </div>
-        )}
+        {/* Right slot plus bell. Bell hides on its own page. */}
+        <div className="flex items-center gap-1 flex-shrink-0">
+          {right}
+          {!hideBell && currentView !== VIEWS.NOTIFICATIONS && (
+            <NotificationBell dark={dark} />
+          )}
+        </div>
       </div>
     </header>
   )

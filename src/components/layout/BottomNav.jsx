@@ -55,7 +55,7 @@ const IconBriefcase = ({ filled }) => (
 const BottomNav = () => {
   const { currentView, goView, currentMode, VIEWS, MODES } = useApp()
   const { isArtisan }    = useAuth()
-  const { unreadCount }  = useNotifications()
+  const { unreadChatCount } = useNotifications()
 
   const isHomeowner = currentMode === MODES.HOMEOWNER
 
@@ -80,7 +80,7 @@ const BottomNav = () => {
       label:  'Chats',
       view:   VIEWS.CHAT,
       icon:   (active) => <IconChat filled={active} />,
-      badge:  unreadCount > 0 ? unreadCount : null,
+      badge:  unreadChatCount > 0 ? unreadChatCount : null,
     },
     {
       label:  'Account',
@@ -105,7 +105,7 @@ const BottomNav = () => {
       label:  'Chats',
       view:   VIEWS.CHAT,
       icon:   (active) => <IconChat filled={active} />,
-      badge:  unreadCount > 0 ? unreadCount : null,
+      badge:  unreadChatCount > 0 ? unreadChatCount : null,
     },
     {
       label:  'Wallet',

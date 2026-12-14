@@ -143,7 +143,7 @@ const Account = () => {
 
         <Section title="My Account">
           <MenuItem icon={Pencil} label="Edit Profile" sublabel="Name, phone number and state" onClick={() => setShowEdit(true)} />
-          <MenuItem icon={Bell} label="Notifications" sublabel="Alerts come in a later step" onClick={() => goView(VIEWS.NOTIFICATIONS)} />
+          <MenuItem icon={Bell} label="Notifications" sublabel="Job plus account updates" onClick={() => goView(VIEWS.NOTIFICATIONS)} />
           <MenuItem icon={Gift} label="Referral Program" sublabel="Your code is ready. Payouts come later." onClick={() => goView(VIEWS.REFERRAL)} />
           <MenuItem icon={Wallet} label="Wallet" sublabel="Comes in a later step" onClick={() => goView(VIEWS.WALLET)} />
           <MenuItem

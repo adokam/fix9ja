@@ -9,6 +9,8 @@ import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { formatRelativeTime } from '../utils/format'
 import { fetchChatList, subscribeToMyJobs } from '../supabase/jobs'
+import { subscribeToMyMessages } from '../supabase/notifications'
+import CountBadge from '../components/ui/CountBadge'
 
 // Chat list. One chat per job. Last message shows where one exists.
 const Chat = () => {
@@ -36,7 +38,9 @@ const Chat = () => {
 
   useEffect(() => {
     if (!currentUser?.id) return undefined
-    return subscribeToMyJobs(currentUser.id, load)
+    const offJobs = subscribeToMyJobs(currentUser.id, load)
+    const offMessages = subscribeToMyMessages(load)
+    return () => { offJobs(); offMessages() }
   }, [currentUser?.id, load])
 
   return (
@@ -71,7 +75,7 @@ const Chat = () => {
             />
           </div>
         ) : (
-          rows.map(({ job, lastMessage }) => {
+          rows.map(({ job, lastMessage, unreadCount }) => {
             const isHomeowner = job.homeownerId === currentUser.id
             const otherName = isHomeowner ? job.artisanName : job.homeownerName
             const otherPhoto = isHomeowner ? job.artisanPhotoURL : job.homeownerPhotoURL
@@ -90,11 +94,12 @@ const Chat = () => {
                       {formatRelativeTime(lastMessage?.createdAt || job.createdAt)}
                     </span>
                   </span>
-                  <span className="block text-xs text-ink-3 truncate mt-0.5">
+                  <span className={`block text-xs truncate mt-0.5 ${unreadCount > 0 ? 'font-bold text-ink' : 'text-ink-3'}`}>
                     {job.skill} · {lastMessage ? lastMessage.body : 'No messages yet. Say hello.'}
                   </span>
-                  <span className="block mt-1.5">
+                  <span className="flex items-center justify-between gap-2 mt-1.5">
                     <JobStatusBadge status={job.status} />
+                    <CountBadge count={unreadCount} />
                   </span>
                 </span>
               </button>

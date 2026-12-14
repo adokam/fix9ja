@@ -43,6 +43,7 @@ export const mapMessage = (row) => {
     jobId: row.job_id,
     senderId: row.sender_id,
     body: row.body || '',
+    readAt: row.read_at || null,
     createdAt: row.created_at || null,
   }
 }
@@ -278,12 +279,20 @@ export const fetchChatList = async (userId) => {
   if (messagesError) throw messagesError
 
   const lastByJob = new Map()
+  const unreadByJob = new Map()
   ;(messageRows || []).forEach((row) => {
     if (!lastByJob.has(row.job_id)) lastByJob.set(row.job_id, mapMessage(row))
+    if (row.sender_id !== userId && !row.read_at) {
+      unreadByJob.set(row.job_id, (unreadByJob.get(row.job_id) || 0) + 1)
+    }
   })
 
   return withPeople
-    .map((job) => ({ job, lastMessage: lastByJob.get(job.id) || null }))
+    .map((job) => ({
+      job,
+      lastMessage: lastByJob.get(job.id) || null,
+      unreadCount: unreadByJob.get(job.id) || 0,
+    }))
     .sort((a, b) => {
       const aTime = new Date(a.lastMessage?.createdAt || a.job.createdAt || 0).getTime()
       const bTime = new Date(b.lastMessage?.createdAt || b.job.createdAt || 0).getTime()

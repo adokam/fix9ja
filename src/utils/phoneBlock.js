@@ -1,17 +1,40 @@
 // Phone numbers stay out of Fix9ja chat.
-// This check mirrors the database trigger on messages.
-// Normalise by removing spaces, dashes, dots and brackets.
-// Then block Nigerian mobile forms plus any run of 10 or more digits.
+// This check mirrors the single message rules in the database trigger.
+// The database also blocks digit only messages sent one after another.
 
 export const PHONE_BLOCK_WARNING =
   'Phone numbers are not allowed in chat. Keep all talk inside Fix9ja so your job stays protected.'
 
+const CONTACT_WORDS =
+  /\b(call|whatsapp|phone|number|dial|contact)\b|\breach\s+me\b|\btext\s+me\b|\bmessage\s+me\b/i
+
+const NUMBER_WORDS = new Set([
+  'zero', 'oh', 'one', 'two', 'three', 'four',
+  'five', 'six', 'seven', 'eight', 'nine',
+])
+
+const hasNumberWordRun = (text) => {
+  const tokens = String(text).toLowerCase().match(/[a-z]+/g) || []
+  let run = 0
+  for (const token of tokens) {
+    if (NUMBER_WORDS.has(token)) {
+      run += 1
+      if (run >= 5) return true
+    } else {
+      run = 0
+    }
+  }
+  return false
+}
+
 export const containsPhoneNumber = (text) => {
   if (!text) return false
-  const cleaned = String(text).replace(/[\s\-.\(\)]/g, '')
+  const value = String(text)
+  const cleaned = value.replace(/[\s\-.()]/g, '')
+  const digitCount = (value.match(/\d/g) || []).length
   return (
-    /(^|\D)0[789][01]\d{8}(\D|$)/.test(cleaned) ||
-    /(^|\D)234[789][01]\d{8}(\D|$)/.test(cleaned) ||
-    /\d{10,}/.test(cleaned)
+    /\d{7,}/.test(cleaned) ||
+    (CONTACT_WORDS.test(value) && digitCount >= 5) ||
+    hasNumberWordRun(value)
   )
 }
