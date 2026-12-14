@@ -8,6 +8,7 @@ import { SERVICE_CATEGORIES_GROUPED } from '../utils/serviceCatalog'
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP, SUPPORT_HOURS, REFERRAL_BONUS, NIGERIAN_STATES } from '../utils/constants'
 import { filterProvidersByState, sortProvidersByLocation } from '../utils/location'
 import BookingModal from '../components/features/BookingModal'
+import { fetchMyBlockedIds } from '../supabase/safety'
 import toast from 'react-hot-toast'
 
 // Format the WhatsApp number from constants for display.
@@ -66,6 +67,18 @@ const Landing = () => {
   const [scope, setScope] = useState('all')
   const [selectedState, setSelectedState] = useState('')
   const [locationTouched, setLocationTouched] = useState(false)
+  const [blockedIds, setBlockedIds] = useState([])
+
+  // Blocked artisans stay out of my discovery list.
+  // Guests see the normal list. A failed check keeps the list as is.
+  useEffect(() => {
+    if (!currentUser?.id) { setBlockedIds([]); return undefined }
+    let alive = true
+    fetchMyBlockedIds(currentUser.id)
+      .then((ids) => { if (alive) setBlockedIds(ids) })
+      .catch((err) => console.error('[Landing] blocked list failed', err))
+    return () => { alive = false }
+  }, [currentUser?.id])
 
   useEffect(() => {
     if (locationTouched) return
@@ -76,11 +89,12 @@ const Landing = () => {
   }, [userProfile?.state, locationTouched])
 
   const visibleProviders = useMemo(() => {
+    const unblocked = providers.filter((p) => !blockedIds.includes(p.id))
     const scoped = scope === 'near' && selectedState
-      ? filterProvidersByState(providers, selectedState)
-      : providers
+      ? filterProvidersByState(unblocked, selectedState)
+      : unblocked
     return sortProvidersByLocation(scoped, { state: selectedState || null })
-  }, [providers, scope, selectedState])
+  }, [providers, blockedIds, scope, selectedState])
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20)

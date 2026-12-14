@@ -12,6 +12,7 @@ import Spinner from '../components/ui/Spinner'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { fetchAdminData, setProviderStatus, setUserSuspended, resolveDispute, runAutoRelease } from '../supabase/admin'
+import { listReports, updateReport } from '../supabase/safety'
 import { fetchJobPhotoUrls } from '../supabase/jobs'
 import { formatDate, formatPhone, formatNaira } from '../utils/format'
 import { JobStatusBadge } from '../components/ui/Badge'
@@ -195,6 +196,121 @@ const DisputeCard = ({ dispute, job, escrow, onResolved }) => {
   )
 }
 
+const REPORT_STATUS_STYLES = {
+  open: 'bg-red-50 text-danger border-red-200',
+  reviewing: 'bg-amber/10 text-amber border-amber/30',
+  resolved: 'bg-green-lt text-brand border-green-200',
+  dismissed: 'bg-surface text-ink-3 border-border',
+}
+
+const ReportCard = ({ report, reporter, reported, job, onUpdated, onSuspend }) => {
+  const [note, setNote] = useState(report.adminNote || '')
+  const [savingStatus, setSavingStatus] = useState('')
+
+  const save = async (status) => {
+    if (savingStatus) return
+    setSavingStatus(status)
+    try {
+      await updateReport(report.id, status, note)
+      toast.success('Report updated')
+      await onUpdated()
+    } catch (err) {
+      console.error('[Admin] update report failed', err)
+      toast.error(err?.message || 'Report update did not save. Please try again.')
+    } finally {
+      setSavingStatus('')
+    }
+  }
+
+  return (
+    <article className="card p-4 flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-ink">{report.reasonLabel}</p>
+          <p className="text-xs text-ink-3 mt-0.5 leading-relaxed">
+            {reporter?.fullName || 'A user'} reported {reported?.fullName || 'a user'}
+            {report.createdAt ? ` · ${formatDate(report.createdAt)}` : ''}
+          </p>
+        </div>
+        <span className={`text-xs font-bold px-2.5 py-1 rounded-full border flex-shrink-0 ${REPORT_STATUS_STYLES[report.status] || REPORT_STATUS_STYLES.open}`}>
+          {report.status}
+        </span>
+      </div>
+
+      {report.details ? (
+        <div className="bg-surface border border-border rounded-xl p-3">
+          <p className="text-xs font-bold text-ink-3">Reporter details</p>
+          <p className="text-sm text-ink-2 mt-1 leading-relaxed">{report.details}</p>
+        </div>
+      ) : (
+        <p className="text-sm text-ink-3">No details were written.</p>
+      )}
+
+      <div className="flex flex-col gap-1.5">
+        {reporter?.email && (
+          <DetailRow icon={Mail}>Reporter: {reporter.email}</DetailRow>
+        )}
+        {reported?.email && (
+          <DetailRow icon={Mail}>Reported: {reported.email}</DetailRow>
+        )}
+        {job ? (
+          <DetailRow icon={Briefcase}>
+            {job.skill} job · {job.homeownerName} booked {job.artisanName} · status {job.status.replace(/_/g, ' ')}
+          </DetailRow>
+        ) : report.jobId ? (
+          <DetailRow icon={Briefcase}>Job report. Job details are not in the loaded list.</DetailRow>
+        ) : (
+          <DetailRow icon={Briefcase}>Profile report. No job is tied to it.</DetailRow>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2.5 border-t border-border pt-3">
+        <label className="text-xs font-bold text-ink-3" htmlFor={`report-note-${report.id}`}>
+          Admin note
+        </label>
+        <textarea
+          id={`report-note-${report.id}`}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          rows={2}
+          maxLength={1000}
+          placeholder="Write what you checked or decided"
+          className="input-field resize-none"
+        />
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            { status: 'reviewing', label: 'Reviewing' },
+            { status: 'resolved', label: 'Resolved' },
+            { status: 'dismissed', label: 'Dismissed' },
+          ].map((item) => (
+            <button
+              key={item.status}
+              type="button"
+              onClick={() => save(item.status)}
+              disabled={Boolean(savingStatus) || report.status === item.status}
+              className="btn-outline px-2 py-2.5 text-sm"
+            >
+              {savingStatus === item.status ? <Spinner size="sm" /> : item.label}
+            </button>
+          ))}
+        </div>
+        {reported && !reported.suspended && (
+          <button
+            type="button"
+            onClick={() => onSuspend(reported)}
+            className="btn-outline w-full py-3 !text-danger !border-red-200"
+          >
+            Suspend reported user
+          </button>
+        )}
+        {reported?.suspended && (
+          <p className="text-xs font-bold text-danger">Reported user is suspended.</p>
+        )}
+      </div>
+    </article>
+  )
+}
+
 const Admin = () => {
   const { currentUser, userProfile, isAdmin, authLoading, profileLoading, profileError, refreshProfile } = useAuth()
   const { goView, VIEWS } = useApp()
@@ -205,6 +321,8 @@ const Admin = () => {
   const [disputes, setDisputes] = useState([])
   const [escrows, setEscrows] = useState([])
   const [disputesError, setDisputesError] = useState('')
+  const [reports, setReports] = useState([])
+  const [reportsError, setReportsError] = useState('')
   const [autoRunning, setAutoRunning] = useState(false)
   const [jobsError, setJobsError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -219,7 +337,17 @@ const Admin = () => {
     setLoading(true)
     setLoadError('')
     try {
-      const data = await fetchAdminData()
+      const [data, reportRows] = await Promise.all([
+        fetchAdminData(),
+        listReports()
+          .then((rows) => ({ rows, error: '' }))
+          .catch((err) => {
+            console.error('[Admin] reports load failed', err)
+            return { rows: [], error: 'Reports could not load. The report database step may not be live yet.' }
+          }),
+      ])
+      setReports(reportRows.rows)
+      setReportsError(reportRows.error)
       setProfiles(data.profiles)
       setArtisans(data.artisans)
       setJobs(data.jobs || [])
@@ -266,10 +394,11 @@ const Admin = () => {
     jobs: jobs.length,
     awaitingQuote: jobs.filter((j) => j.status === 'pending_quote').length,
     openDisputes: disputes.filter((d) => !['resolved', 'fix_accepted'].includes(d.status)).length,
+    openReports: reports.filter((r) => ['open', 'reviewing'].includes(r.status)).length,
     escrowLocked: escrows
       .filter((e) => ['paid_locked', 'disputed'].includes(e.status))
       .reduce((sum, e) => sum + e.amount, 0),
-  }), [profiles, artisans, pendingArtisans, jobs, disputes, escrows])
+  }), [profiles, artisans, pendingArtisans, jobs, disputes, escrows, reports])
 
   const handleAutoRelease = async () => {
     if (autoRunning) return
@@ -513,6 +642,7 @@ const Admin = () => {
     { id: 'users', label: 'Users', badge: counts.users },
     { id: 'jobs', label: 'Jobs', badge: counts.jobs },
     { id: 'disputes', label: 'Disputes', badge: counts.openDisputes },
+    { id: 'reports', label: 'Reports', badge: counts.openReports },
   ]
 
   return (
@@ -558,6 +688,7 @@ const Admin = () => {
               <StatCard icon={Clock} label="Jobs awaiting quote" value={counts.awaitingQuote} tone="bg-amber/10 text-amber" />
               <StatCard icon={ShieldAlert} label="Open disputes" value={counts.openDisputes} tone="bg-red-50 text-danger" />
               <StatCard icon={ClipboardList} label="Escrow locked" value={formatNaira(counts.escrowLocked)} tone="bg-surface text-navy border border-border" />
+              <StatCard icon={ShieldAlert} label="Open reports" value={counts.openReports} tone="bg-red-50 text-danger" />
             </div>
           )}
         </section>
@@ -723,6 +854,43 @@ const Admin = () => {
                         job={jobs.find((j) => j.id === dispute.jobId) || null}
                         escrow={escrows.find((e) => e.jobId === dispute.jobId) || null}
                         onResolved={load}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {tab === 'reports' && (
+              <section aria-label="Reports">
+                <h2 className="section-title">Reports</h2>
+                <p className="text-sm text-ink-3 mb-3 leading-relaxed">
+                  Newest first. The reported user does not see the report. Read the details plus job before you decide.
+                </p>
+                {reportsError ? (
+                  <div className="card p-8 text-center">
+                    <h3 className="text-md font-bold text-ink">Reports could not load</h3>
+                    <p className="text-sm text-ink-3 mt-1">{reportsError}</p>
+                  </div>
+                ) : reports.length === 0 ? (
+                  <div className="card p-8 text-center">
+                    <span className="inline-flex w-12 h-12 rounded-full bg-green-lt text-brand items-center justify-center">
+                      <BadgeCheck size={24} />
+                    </span>
+                    <h3 className="text-md font-bold text-ink mt-3">No reports yet</h3>
+                    <p className="text-sm text-ink-3 mt-1">User reports will show here for your review.</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {reports.map((report) => (
+                      <ReportCard
+                        key={report.id}
+                        report={report}
+                        reporter={profiles.find((p) => p.id === report.reporterId) || null}
+                        reported={profiles.find((p) => p.id === report.reportedId) || null}
+                        job={jobs.find((j) => j.id === report.jobId) || null}
+                        onUpdated={load}
+                        onSuspend={askSuspendChange}
                       />
                     ))}
                   </div>

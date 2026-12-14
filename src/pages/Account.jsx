@@ -10,7 +10,9 @@ import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { updateOwnProfile } from '../supabase/profiles'
 import { fetchLockedBonusTotal } from '../supabase/referrals'
-import { formatNaira } from '../utils/format'
+import { listMyBlocks, unblockUser } from '../supabase/safety'
+import Avatar from '../components/ui/Avatar'
+import { formatDate, formatNaira } from '../utils/format'
 import { NIGERIAN_STATES } from '../utils/constants'
 
 const MenuItem = ({ icon: Icon, label, sublabel, onClick, danger = false }) => (
@@ -49,6 +51,9 @@ const Account = () => {
   const [form, setForm] = useState({ fullName: '', phone: '', state: '' })
   const [formError, setFormError] = useState('')
   const [lockedBonus, setLockedBonus] = useState(null)
+  const [blocks, setBlocks] = useState(null)
+  const [blocksError, setBlocksError] = useState('')
+  const [unblockingId, setUnblockingId] = useState(null)
 
   useEffect(() => {
     if (!currentUser) return
@@ -58,6 +63,32 @@ const Account = () => {
       .catch(() => { if (alive) setLockedBonus(null) })
     return () => { alive = false }
   }, [currentUser])
+
+  useEffect(() => {
+    if (!currentUser) return undefined
+    let alive = true
+    listMyBlocks()
+      .then((rows) => { if (alive) { setBlocks(rows); setBlocksError('') } })
+      .catch((err) => {
+        console.error('[Account] blocked list failed', err)
+        if (alive) { setBlocks([]); setBlocksError(err.message || 'Blocked people could not load.') }
+      })
+    return () => { alive = false }
+  }, [currentUser])
+
+  const handleUnblock = async (block) => {
+    if (!currentUser?.id || unblockingId) return
+    setUnblockingId(block.blockedId)
+    try {
+      await unblockUser(currentUser.id, block.blockedId)
+      setBlocks((prev) => (prev || []).filter((row) => row.blockedId !== block.blockedId))
+      toast.success(`${String(block.fullName || 'This person').split(' ')[0]} is unblocked.`)
+    } catch (err) {
+      toast.error(err.message || 'Unblock could not save. Please try again.')
+    } finally {
+      setUnblockingId(null)
+    }
+  }
 
   useEffect(() => {
     if (showEdit) {
@@ -164,6 +195,44 @@ const Account = () => {
             sublabel={isKycVerified ? 'Verified' : 'Comes with the wallet in a later step'}
             onClick={() => goView(VIEWS.KYC)}
           />
+        </Section>
+
+        <Section title="Blocked People">
+          {blocks === null ? (
+            <div className="p-4 flex items-center gap-3">
+              <Spinner size="sm" />
+              <p className="text-sm text-ink-3">Loading blocked people...</p>
+            </div>
+          ) : blocksError ? (
+            <p className="p-4 text-sm text-ink-3 leading-relaxed">{blocksError}</p>
+          ) : blocks.length === 0 ? (
+            <p className="p-4 text-sm text-ink-3 leading-relaxed">
+              You have not blocked anyone. Blocked people will show here so you can unblock them.
+            </p>
+          ) : (
+            blocks.map((block) => (
+              <div
+                key={block.blockedId}
+                className="flex items-center gap-3 p-4 border-b border-border last:border-0"
+              >
+                <Avatar name={block.fullName} src={block.photoURL} size="md" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-ink truncate">{block.fullName}</p>
+                  <p className="text-xs text-ink-3 mt-0.5">
+                    Blocked {block.createdAt ? formatDate(block.createdAt) : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleUnblock(block)}
+                  disabled={unblockingId === block.blockedId}
+                  className="btn-outline px-4 py-2 text-sm flex-shrink-0"
+                >
+                  {unblockingId === block.blockedId ? <Spinner size="sm" /> : 'Unblock'}
+                </button>
+              </div>
+            ))
+          )}
         </Section>
 
         <Section title="Work as an Artisan">

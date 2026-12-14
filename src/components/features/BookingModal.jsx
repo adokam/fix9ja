@@ -134,7 +134,11 @@ const BookingModal = ({ open, onClose, provider }) => {
       goView(VIEWS.CHAT_ACTIVE, { jobId: job.id })
     } catch (err) {
       console.error('[BookingModal] create job failed', err)
-      setError(err.message || 'Booking could not be sent. Please try again.')
+      setError(
+        String(err.message || '').includes('block is in place')
+          ? 'This booking cannot go through because a block is in place between you two.'
+          : err.message || 'Booking could not be sent. Please try again.',
+      )
     } finally {
       setSaving(false)
     }

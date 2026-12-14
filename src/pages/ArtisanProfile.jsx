@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext'
 import { formatDate, formatNaira } from '../utils/format'
 import toast from 'react-hot-toast'
 import BookingModal from '../components/features/BookingModal'
+import SafetyActions from '../components/features/SafetyActions'
 import { fetchApprovedProviderById } from '../supabase/profiles'
 
 // =============================================
@@ -257,6 +258,16 @@ const ArtisanProfile = () => {
             <p className="text-sm text-ink-3">No bio added yet.</p>
           )}
         </div>
+
+        <SafetyActions
+          currentUserId={currentUser?.id || null}
+          targetId={provider.id}
+          targetName={provider.fullName}
+          onRequireSignIn={() => goView(VIEWS.AUTH, {
+            tab: 'signin',
+            reason: 'Sign in to report or block a user.',
+          })}
+        />
 
         {/* Job history */}
         <div className="card p-4">

@@ -7,6 +7,7 @@ import Avatar from '../components/ui/Avatar'
 import Spinner from '../components/ui/Spinner'
 import JobCard from '../components/features/JobCard'
 import JobActions from '../components/features/JobActions'
+import SafetyActions from '../components/features/SafetyActions'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { useNotifications } from '../hooks/useNotifications'
@@ -122,6 +123,8 @@ const ChatActive = () => {
       console.error('[ChatActive] send failed', err)
       if (String(err.message || '').includes('Phone numbers are not allowed')) {
         setWarning(PHONE_BLOCK_WARNING)
+      } else if (String(err.message || '').includes('block is in place')) {
+        setWarning('You cannot message this person because a block is in place between you two. Talk on a paid active job still works.')
       } else {
         toast.error(err.message || 'Message could not send. Please try again.')
       }
@@ -199,6 +202,13 @@ const ChatActive = () => {
         </JobCard>
 
         <JobActions job={job} currentUserId={currentUser?.id} onJobChange={reloadJob} />
+
+        <SafetyActions
+          currentUserId={currentUser?.id || null}
+          targetId={isHomeowner ? job.artisanId : job.homeownerId}
+          targetName={otherName}
+          jobId={job.id}
+        />
 
         <p className="text-xs text-ink-3 leading-relaxed bg-surface border border-border rounded-md p-3 flex gap-2">
           <ShieldAlert size={16} className="flex-shrink-0 text-brand mt-0.5" />

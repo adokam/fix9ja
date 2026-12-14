@@ -52,7 +52,9 @@ const Notifications = () => {
         toast.error('Could not mark this read. Please try again.')
       }
     }
-    if (notif.jobId) {
+    if (notif.type === 'report') {
+      goView(VIEWS.ADMIN)
+    } else if (notif.jobId) {
       goView(VIEWS.CHAT_ACTIVE, { jobId: notif.jobId })
     } else if (notif.type === 'artisan_approved') {
       goView(VIEWS.ARTISAN_HOME)

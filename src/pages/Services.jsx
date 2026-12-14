@@ -12,6 +12,7 @@ import { SERVICE_CATALOG, SERVICE_CATEGORIES_GROUPED } from '../utils/serviceCat
 import { NIGERIAN_STATES } from '../utils/constants'
 import { filterProvidersByState, sortProvidersByLocation } from '../utils/location'
 import BookingModal from '../components/features/BookingModal'
+import { fetchMyBlockedIds } from '../supabase/safety'
 import toast from 'react-hot-toast'
 import { SearchX, MapPin, X } from 'lucide-react'
 
@@ -35,6 +36,18 @@ const Services = () => {
   const [scope, setScope] = useState('all')
   const [selectedState, setSelectedState] = useState('')
   const [locationTouched, setLocationTouched] = useState(false)
+  const [blockedIds, setBlockedIds] = useState([])
+
+  // Blocked artisans stay out of my discovery list.
+  // Guests see the normal list. A failed check keeps the list as is.
+  useEffect(() => {
+    if (!currentUser?.id) { setBlockedIds([]); return undefined }
+    let alive = true
+    fetchMyBlockedIds(currentUser.id)
+      .then((ids) => { if (alive) setBlockedIds(ids) })
+      .catch((err) => console.error('[Services] blocked list failed', err))
+    return () => { alive = false }
+  }, [currentUser?.id])
 
   useEffect(() => {
     if (locationTouched) return
@@ -73,12 +86,17 @@ const Services = () => {
     return new Set((SERVICE_CATEGORIES_GROUPED[categoryFilter] || []).map((s) => s.value))
   }, [categoryFilter])
 
+  const unblockedProviders = useMemo(
+    () => providers.filter((p) => !blockedIds.includes(p.id)),
+    [providers, blockedIds],
+  )
+
   const categoryProviders = useMemo(() => {
-    if (!categorySkills) return providers
-    return providers.filter((p) =>
+    if (!categorySkills) return unblockedProviders
+    return unblockedProviders.filter((p) =>
       categorySkills.has(p.skill) || (p.skills || []).some((s) => categorySkills.has(s))
     )
-  }, [providers, categorySkills])
+  }, [unblockedProviders, categorySkills])
 
   // Near me means same state only. Far artisans never mix in silently.
   const visibleProviders = useMemo(() => {
@@ -92,8 +110,10 @@ const Services = () => {
   }, [categoryProviders, scope, selectedState, searchTerm, userProfile?.state])
 
   const stateArtisanCount = useMemo(
-    () => (selectedState ? filterProvidersByState(allProviders, selectedState).length : 0),
-    [allProviders, selectedState],
+    () => (selectedState
+      ? filterProvidersByState(allProviders.filter((p) => !blockedIds.includes(p.id)), selectedState).length
+      : 0),
+    [allProviders, selectedState, blockedIds],
   )
 
   const hasFilter = Boolean(skillFilter || categoryFilter || searchTerm.trim())
