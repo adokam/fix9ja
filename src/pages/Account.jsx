@@ -9,6 +9,8 @@ import Spinner from '../components/ui/Spinner'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import { updateOwnProfile } from '../supabase/profiles'
+import { fetchLockedBonusTotal } from '../supabase/referrals'
+import { formatNaira } from '../utils/format'
 import { NIGERIAN_STATES } from '../utils/constants'
 
 const MenuItem = ({ icon: Icon, label, sublabel, onClick, danger = false }) => (
@@ -46,6 +48,16 @@ const Account = () => {
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({ fullName: '', phone: '', state: '' })
   const [formError, setFormError] = useState('')
+  const [lockedBonus, setLockedBonus] = useState(null)
+
+  useEffect(() => {
+    if (!currentUser) return
+    let alive = true
+    fetchLockedBonusTotal(currentUser.id)
+      .then((total) => { if (alive) setLockedBonus(total) })
+      .catch(() => { if (alive) setLockedBonus(null) })
+    return () => { alive = false }
+  }, [currentUser])
 
   useEffect(() => {
     if (showEdit) {
@@ -144,7 +156,7 @@ const Account = () => {
         <Section title="My Account">
           <MenuItem icon={Pencil} label="Edit Profile" sublabel="Name, phone number and state" onClick={() => setShowEdit(true)} />
           <MenuItem icon={Bell} label="Notifications" sublabel="Job plus account updates" onClick={() => goView(VIEWS.NOTIFICATIONS)} />
-          <MenuItem icon={Gift} label="Referral Program" sublabel="Your code is ready. Payouts come later." onClick={() => goView(VIEWS.REFERRAL)} />
+          <MenuItem icon={Gift} label="Referral Program" sublabel={lockedBonus > 0 ? formatNaira(lockedBonus) + ' locked bonus saved' : 'Invite friends. Bonus unlocks after a first job.'} onClick={() => goView(VIEWS.REFERRAL)} />
           <MenuItem icon={Wallet} label="Wallet" sublabel="Comes in a later step" onClick={() => goView(VIEWS.WALLET)} />
           <MenuItem
             icon={BadgeCheck}

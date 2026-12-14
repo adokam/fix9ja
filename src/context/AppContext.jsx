@@ -132,6 +132,7 @@ export const AppProvider = ({ children }) => {
     if (location.pathname === '/signin') params.tab = params.tab || 'signin'
     if (search.get('mode')) params.mode = search.get('mode')
     if (search.get('referral')) params.referral = search.get('referral')
+    if (search.get('ref')) params.referral = search.get('ref')
     if (search.get('reason')) params.reason = search.get('reason')
     if (search.get('skill')) params.skill = search.get('skill')
     if (search.get('category')) params.category = search.get('category')
