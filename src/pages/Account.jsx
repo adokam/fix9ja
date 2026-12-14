@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { ChevronRight, BadgeCheck, Wallet, Gift, Bell, Wrench, Home as HomeIcon, FileText, Lock, LogOut, Info, BookOpen, Mail, Pencil } from 'lucide-react'
+import { ChevronRight, BadgeCheck, Wallet, Gift, Bell, Wrench, Home as HomeIcon, FileText, Lock, LogOut, Info, BookOpen, Mail, Pencil, ShieldCheck } from 'lucide-react'
 import toast from 'react-hot-toast'
 import AppShell from '../components/layout/AppShell'
 import PageHeader from '../components/layout/PageHeader'
@@ -38,7 +38,7 @@ const Section = ({ title, children }) => (
 const inputClass = 'w-full border border-border rounded-sm px-4 py-3 text-base text-ink placeholder:text-ink-4 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition-colors bg-white'
 
 const Account = () => {
-  const { currentUser, userProfile, providerProfile, isKycVerified, signOut, refreshProfile } = useAuth()
+  const { currentUser, userProfile, providerProfile, isKycVerified, isAdmin, signOut, refreshProfile } = useAuth()
   const { goView, VIEWS, switchMode, currentMode, MODES } = useApp()
   const [showLogout, setShowLogout] = useState(false)
   const [logging, setLogging] = useState(false)
@@ -122,8 +122,24 @@ const Account = () => {
                 <BadgeCheck size={13} /> Verified
               </span>
             )}
+            {isAdmin && (
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-white bg-navy px-3 py-1 rounded-full">
+                <ShieldCheck size={13} /> Admin
+              </span>
+            )}
           </div>
         </div>
+
+        {isAdmin && (
+          <Section title="Admin">
+            <MenuItem
+              icon={ShieldCheck}
+              label="Admin Panel"
+              sublabel="Approve artisans. Manage users."
+              onClick={() => goView(VIEWS.ADMIN)}
+            />
+          </Section>
+        )}
 
         <Section title="My Account">
           <MenuItem icon={Pencil} label="Edit Profile" sublabel="Name, phone number and state" onClick={() => setShowEdit(true)} />

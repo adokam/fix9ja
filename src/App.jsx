@@ -27,6 +27,7 @@ const Privacy = lazy(() => import('./pages/legal/Privacy'))
 const HowItWorks = lazy(() => import('./pages/legal/HowItWorks'))
 const About = lazy(() => import('./pages/legal/About'))
 const Contact = lazy(() => import('./pages/legal/Contact'))
+const Admin = lazy(() => import('./pages/Admin'))
 
 const PageLoading = () => (
   <div className="min-h-screen bg-navy flex flex-col items-center justify-center px-6 text-center">
@@ -78,6 +79,7 @@ const ViewRouter = () => {
     [V.HOW_IT_WORKS]: <HowItWorks />,
     [V.ABOUT]: <About />,
     [V.CONTACT]: <Contact />,
+    [V.ADMIN]: <Admin />,
   }
   if (isUnknownRoute || !views[currentView]) return <NotFound />
   return <Suspense fallback={<PageLoading />}>{views[currentView]}</Suspense>

@@ -13,6 +13,7 @@ export const VIEWS = {
   ARTISAN_ONBOARDING:'artisan_onboarding',
   BOOKINGS:'bookings', ARTISAN_JOBS:'artisan_jobs', REFERRAL:'referral', KYC:'kyc',
   TERMS:'terms', PRIVACY:'privacy', HOW_IT_WORKS:'how_it_works', ABOUT:'about', CONTACT:'contact',
+  ADMIN:'admin',
 }
 
 export const MODES = { HOMEOWNER:'homeowner', ARTISAN:'artisan' }
@@ -40,6 +41,7 @@ export const VIEW_ROUTES = {
   [VIEWS.CONTACT]: '/contact',
   [VIEWS.TERMS]: '/terms',
   [VIEWS.PRIVACY]: '/privacy',
+  [VIEWS.ADMIN]: '/admin',
 }
 
 const PUBLIC_VIEWS = new Set([
@@ -171,7 +173,10 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     if (authLoading) return
     if (!currentUser && routeView && !PUBLIC_VIEWS.has(routeView)) {
-      navigate('/signin?reason=' + encodeURIComponent('Sign in to continue.'), { replace: true })
+      const reason = routeView === VIEWS.ADMIN
+        ? 'Sign in with the admin account to open the admin panel.'
+        : 'Sign in to continue.'
+      navigate('/signin?reason=' + encodeURIComponent(reason), { replace: true })
       return
     }
     if (currentUser && routeView === VIEWS.AUTH && !profileLoading && userProfile) {
